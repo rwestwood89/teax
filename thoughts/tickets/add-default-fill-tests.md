@@ -5,6 +5,8 @@
 **Type:** Bug
 **Status:** Open
 
+> 30 December 2026 — Add assertions that supplied nondefault timezone and currency values survive. The rate-data tests currently check presence.
+
 ## Overview
 
 Extend module tests to assert that `validate_and_fill_default` injects defaults when optional inputs are omitted.

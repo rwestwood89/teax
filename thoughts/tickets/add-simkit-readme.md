@@ -5,6 +5,8 @@
 **Type:** Design
 **Status:** Open
 
+> 30 December 2026 — After the package split, the requested guide belongs at `packages/teax-simkit/README.md`. The root and battery READMEs cover different scopes.
+
 ## Overview
 
 Document the async demo package with a README that explains module responsibilities, entry points, and how to run the pipeline/manual demos.

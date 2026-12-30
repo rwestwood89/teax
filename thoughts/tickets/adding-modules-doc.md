@@ -5,6 +5,8 @@
 **Type:** Design
 **Status:** Open
 
+> 30 December 2026 — CLAUDE.md covers registration and tests. A short linked contributor guide and its review remain outstanding.
+
 ## Overview
 Create a contributor-facing guide describing how to implement, test, and register new dynamic pipeline modules.
 

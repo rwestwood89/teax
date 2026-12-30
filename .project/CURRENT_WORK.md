@@ -1,21 +1,16 @@
 # Current Work
 
-> [Proposed corrections and cleanup list for review](reports/2026-12-30-lane6.md) · 2026-12-30. Existing statuses below are unchanged.
+Updated 30 December 2026 against main `8d87746`.
 
-**Last Updated**: 2026-09-05
+## Open work
 
-## Active Work
+The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven archives and the remaining tests. The [custom registry](../thoughts/tickets/custom-module-package-registration.md) works locally. Its three external fusion_modeling tests and the pre-PR fusion-tea persistence run remain unverified. The [MATLAB bridge](../thoughts/tickets/synchronous-sim.md), preservation of supplied defaults, runtime provenance, simkit README and module contribution guide remain open.
 
-### GAP-CLOSE-F1-TEAX-NORMALIZATION: Exceptional arithmetic failure normalization
+## Shipped
 
-- Certified against Revision 3 by independent audit. Both evaluators report the exact failed
-  generated constraint module while preserving the original arithmetic exception as the direct
-  cause, with no partial evidence or candidate output.
-- Locked fixture regeneration was byte-identical. Independent validation passed 43 evaluation,
-  277 teax-simkit framework, and 346 repository tests. Audit:
-  `.project/active/gap-close-f1-normalization/audit.md`.
+PRs #2–5 delivered primitive persistence, execution and crash-safe studies, constraint semantics and numeric evidence v3. Both evaluators [identify the failed generated module](completed/20261230_gap-close-f1-normalization/audit.md) and preserve the arithmetic exception as its cause. The [routing ticket](../thoughts/tickets/revamp-exit-point-output-routing.md) is closed. The repository suite passed all 454 tests after the archive moves.
 
-## Recently Completed
+## Historical verification
 
 ### 2026-09-05: Numeric study evidence
 
@@ -30,5 +25,5 @@ Bare numeric ExitPoint outputs now reach evidence beside wrapped numbers. Eviden
   and the 4 pre-existing `test_no_battery_deps` hardcoded-path failures fixed (`1b63272`).
   Suite fully green: **262 passed**.
 - Canonical epic close-out + independent findings audit: sysml-codegen
-  `.project/completed/20260713_epic_constraint_execution*.md`. Open teax follow-on: **CE-F2**
+  `.project/completed/20260713_epic_constraint_execution*.md`. Follow-on recorded at close: **CE-F2**
   (multi-channel `CandidateBridge`), registered in sysml-codegen BACKLOG.

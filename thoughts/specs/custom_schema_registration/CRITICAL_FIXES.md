@@ -4,7 +4,9 @@
 **Priority:** HIGH - Must complete before merge
 **Owner:** Reid Westwood
 **Created:** 2025-11-22
-**Status:** TODO
+**Status:** Implemented
+
+> 30 December 2026 — Registration coverage and both end-to-end cases passed in `tests/core/test_custom_schema_registration.py`. The old count included internal schemas.
 
 ## Overview
 

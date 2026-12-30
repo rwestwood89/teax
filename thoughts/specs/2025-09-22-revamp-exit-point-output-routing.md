@@ -2,13 +2,15 @@
 
 **Document Type:** Specification
 **Version:** v1.0
-**Status:** Implementation In Progress
+**Status:** Implemented
 **Owner:** Reid W
 **Last Updated:** 2025-09-22
 **Related Docs:** tea_simulation_design_doc.md
 **Related Ticket:** thoughts/tickets/revamp-exit-point-output-routing.md
 **Current Branch Name:** dev
 **Current Commit:** ff7724d5c7323e8f3a4958ed6d3ae1fa9727d036
+
+> 30 December 2026 — Typed filenames, per-run directories and configured output roots shipped. See `simkit/tests/io/test_output_router.py` and `simkit/tests/config/test_environment.py` under `packages/teax-simkit/`.
 
 ## Overview
 This feature introduces a declarative output contract for the ExitPoint module so that pipeline configurations explicitly describe emitted artifacts, and the executor can direct outputs to structured run folders with consistent metadata. Aligning ExitPoint with the entry-point channel pattern improves auditability, automation friendliness, and flexibility for downstream tooling.

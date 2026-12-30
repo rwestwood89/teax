@@ -2,11 +2,13 @@
 
 **Document Type:** Specification
 **Version:** v1.0
-**Status:** Implementation In Progress
+**Status:** Implemented
 **Owner:** Reid Westwood
 **Last Updated:** 2025-09-21
 **Related Docs:** tea_simulation_design_doc.md
 **Related Ticket:** TBD
+
+> 30 December 2026 — Serial execution shipped in `SerialPipelineExecutor`. Parallel execution was outside this scope.
 
 ## Overview
 Dynamic pipeline support allows analysts to declare end-to-end simulations as configurable DAGs, tightening alignment between configuration files and runtime behavior. This spec covers the foundational work needed to construct pipelines from YAML definitions, guarantee dependency validity, and execute modules in a deterministic order while laying groundwork for future parallelism.

@@ -3,7 +3,9 @@
 **Created:** 2025-09-22 08:39 PDT
 **Priority:** High
 **Type:** Design
-**Status:** In Progress
+**Status:** Closed
+
+> 30 December 2026 — Typed filenames, per-run directories and configured output roots shipped. See `simkit/tests/io/test_output_router.py` and `simkit/tests/config/test_environment.py` under `packages/teax-simkit/`.
 
 ## Overview
 Align the `ExitPoint` module with the entry-point channel pattern by making outputs declarative (`<name>: <Class> <filename>`), introducing an output directory convention, and centralising output writers.

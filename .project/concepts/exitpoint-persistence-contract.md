@@ -263,7 +263,7 @@ alone and the router workaround deleted, all 13 fusion-tea anchor checks pass,
 persisted artifacts are byte-identical to the workaround run, falsy scalars
 persist, and the teax suite has zero new failures. T-1 reproduced exactly as
 described before the edit. Full log and reproduction:
-`.project/active/spike-exitpoint-default-primitives/findings.md`.
+`.project/completed/20261230_spike-exitpoint-default-primitives/findings.md`.
 
 **Spec detail still needed:** exact test list; doc edits
 (`docs/rootmodel-and-primitives.md` gains an ExitPoint section; `CLAUDE.md`

@@ -2,13 +2,15 @@
 
 **Document Type:** Specification
 **Version:** v1.0
-**Status:** Draft
+**Status:** Implemented locally, external acceptance pending
 **Owner:** Reid Westwood
 **Last Updated:** 2025-11-07
 **Related Docs:**
 - [Design Ticket](../tickets/custom-module-package-registration.md)
 - [Phase 4 Blocker Analysis](/home/reid/apps/fusion_modeling/tests/teax_simkit/PHASE4_BLOCKER_NOTES.md)
 **Related Ticket:** thoughts/tickets/custom-module-package-registration.md
+
+> 30 December 2026 — Option A shipped through the registry argument to `execute_pipeline`. The battery integration tests exercise it. The three requested fusion_modeling tests remain unverified.
 
 ## Overview
 

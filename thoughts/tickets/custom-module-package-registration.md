@@ -3,7 +3,9 @@
 **Created:** 2025-11-07
 **Priority:** High
 **Type:** Design
-**Status:** Open
+**Status:** Implemented locally, external acceptance pending
+
+> 30 December 2026 — Option A shipped through the registry argument to `execute_pipeline`. The battery integration tests exercise it. The three requested fusion_modeling tests remain unverified.
 
 ## Overview
 

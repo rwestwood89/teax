@@ -1,9 +1,11 @@
-# Ticket: Add coverage for default-filling validation paths
+# Ticket: Connect synchronous simulation to MATLAB Engine and Simulink
 
 **Created:** 2025-09-23
 **Priority:** High
 **Type:** Feature
 **Status:** In Progress
+
+> 30 December 2026 — The battery demo has a protocol and a stub in `modules/synchronous_sim/dynamics.py`. A live MATLAB Engine and Simulink bridge remains outstanding.
 
 ## Overview
 

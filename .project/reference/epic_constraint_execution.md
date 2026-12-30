@@ -62,8 +62,8 @@ Modeled physical limits (`assert constraint`) currently die at a drop-report war
 - `.project/active/spike-expression-tree-parity/findings.md` — **spike (S2)**: ExpressionIR parity, Kleene necessity, extract-and-migrate decision, operator matrix v1, oracle envelope
 - `.project/active/spike-concrete-expansion-instance-index/findings.md` — **spike (S3)**: subtype-closure instance index, ID determinism, snapshot strict boundary
 - `.project/active/spike-vertical-slice-constraint-execution/findings.md` — **spike (S4)**: vertical slice; the four calc-shaped generation seams; module identity; exit-ancestry; sealed package
-- `~/1cfe/teax/.project/active/spike-teax-typed-entry-scalar-continuity/findings.md` — **spike (S5)**: typed entry source, scalar continuity, prepare-once economics
-- `~/1cfe/teax/.project/active/spike-crash-safe-study-lifecycle/findings.md` — **spike (S6)**: crash-safe store, staging protocol, three-layer identity
+- `.project/completed/20261230_spike-teax-typed-entry-scalar-continuity/findings.md` — **spike (S5)**: typed entry source, scalar continuity, prepare-once economics
+- `.project/completed/20261230_spike-crash-safe-study-lifecycle/findings.md` — **spike (S6)**: crash-safe store, staging protocol, three-layer identity
 
 ---
 

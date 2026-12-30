@@ -5,6 +5,8 @@
 **Type:** Design
 **Status:** Closed
 
+> 30 December 2026 — The executor tries the literal input before resolving the input directory. Dedicated override regression coverage remains unverified.
+
 ## Overview
 Add support for resolving entry-point artifact paths via an `PYRONDO_INPUT_DIR` environment variable so pipeline specs can reference shared fixture roots without embedding absolute paths.
 

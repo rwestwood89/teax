@@ -2,10 +2,12 @@
 
 **Document Type:** Implementation Design
 **Version:** v1.0
-**Status:** Draft
+**Status:** Implemented locally, external acceptance pending
 **Owner:** Reid Westwood
 **Last Updated:** 2025-11-07
 **Related Docs:** `thoughts/specs/custom-module-package-registration.md`
+
+> 30 December 2026 — Option A shipped through the registry argument to `execute_pipeline`. The battery integration tests exercise it. The three requested fusion_modeling tests remain unverified.
 
 ## Overview
 

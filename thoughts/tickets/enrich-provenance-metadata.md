@@ -5,6 +5,8 @@
 **Type:** Design
 **Status:** Open
 
+> 30 December 2026 — Python runtime and dependency versions remain absent from Provenance. Revisit scenario flags in light of scenario removal.
+
 ## Overview
 
 Enhance the pipeline provenance payload to include dependency versions and runtime metadata promised in the demo plan.

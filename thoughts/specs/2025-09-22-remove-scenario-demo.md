@@ -2,10 +2,12 @@
 
 **Document Type:** Specification
 **Version:** v1.0 (Draft)
-**Status:** Implementation In Progress
+**Status:** Implemented
 **Owner:** Open
 **Last Updated:** 2025-09-22
 **Related Docs:** tea_simulation_design_doc.md, thoughts/plans/2025-09-21-dynamic-pipeline-construction-plan.md
+
+> 30 December 2026 — Scenario removal shipped with optional pipeline metadata in the revised dynamic pipeline design.
 
 ## Overview
 Streamline pipeline execution by eliminating the separate scenario configuration YAML, sourcing all runtime inputs from the pipeline specification.

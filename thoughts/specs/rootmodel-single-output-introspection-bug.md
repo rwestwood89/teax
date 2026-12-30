@@ -1,9 +1,11 @@
 # Bug Fix Spec: RootModel Single-Output Introspection
 
-**Status**: Draft
+**Status**: Implemented
 **Priority**: High (Blocking fusion_simkit auto-introspection)
 **Affected Component**: `simkit/core/module_introspector.py`
 **Created**: 2025-12-08
+
+> 30 December 2026 — The introspection fix shipped in `core/module_introspector.py`. Registry builder tests cover single-output handling.
 
 ---
 
