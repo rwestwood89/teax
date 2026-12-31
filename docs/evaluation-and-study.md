@@ -255,3 +255,27 @@ the store's compatibility check to refuse a changed config rather than mixing
 datasets. `inspect` opens an existing store read-only and prints one JSON line
 per case via `StudyQuery`, filterable by parameter, output, constraint, state,
 or disposition.
+
+### Paired uniform sampling in Python
+
+Pass a `simkit.study.sampling.SamplingStrategy` to `StudyDefinition`.
+Reuse the same configuration across designs to pair their outcomes.
+
+```python
+from simkit.study.sampling import SamplingStrategy, summarize
+
+strategy = SamplingStrategy([("price", 0.6, 1.3), ("efficiency", 0.8, 0.9)],
+                            samples=200, seed=42, method="latin")
+rows = list(strategy.propose("design_a"))
+```
+
+Use `random` for independent uniform draws or `latin` for one jittered draw
+per equal-width stratum in each dimension, independently shuffled. Both
+sample half-open intervals. Each axis receives a separate PCG64 stream
+spawned in declared order. Study ID changes proposal IDs only. Reuse the
+same ordered ranges, NumPy version, sample count, method and seed to compare
+the same draws. All five enter the compatibility fingerprint. Pass a full
+numeric outcome series and aligned Boolean verdicts to
+`summarize(values, passed)`. Failed cases contribute to the distribution.
+The caller persists the returned scalar summary alongside its evidence.
+Hourly arrays stay outside scalar evidence. The grid CLI is unchanged.

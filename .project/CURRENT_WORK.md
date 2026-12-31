@@ -1,12 +1,14 @@
 # Current Work
 
-Updated 30 December 2026 against main `8d87746`.
+Updated 31 December 2026.
 
 ## Open work
 
 The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven archives and the remaining tests. The [custom registry](../thoughts/tickets/custom-module-package-registration.md) works locally. Its three external fusion_modeling tests and the pre-PR fusion-tea persistence run remain unverified. The [MATLAB bridge](../thoughts/tickets/synchronous-sim.md), preservation of supplied defaults, runtime provenance, simkit README and module contribution guide remain open.
 
 ## Shipped
+
+[Seeded uniform and Latin hypercube sampling](../docs/evaluation-and-study.md#paired-uniform-sampling-in-python) ships in the Python strategy API with paired replay and scalar summaries. The full suite passed 466 tests. CLI scenario files and automatic summary persistence remain open.
 
 PRs #2–5 delivered primitive persistence, execution and crash-safe studies, constraint semantics and numeric evidence v3. Both evaluators [identify the failed generated module](completed/20261230_gap-close-f1-normalization/audit.md) and preserve the arithmetic exception as its cause. The [routing ticket](../thoughts/tickets/revamp-exit-point-output-routing.md) is closed. The repository suite passed all 454 tests after the archive moves.
 
