@@ -36,10 +36,7 @@ tree under its declared import name. Loading has two independent jobs:
    `strict=True` (the default). A failed verification raises
    `SealVerificationError` naming every diagnostic kind (`TAMPER`, `MISSING`,
    `EXTRA`, `NAME_MISMATCH`, `RUNTIME_MISMATCH`).
-2. **Import mechanism** — the package's own internal imports are absolute to
-   its declared name (`from wi014_s4...`), so the on-disk directory is exposed
-   under that name via a symlink placed in a caller-supplied `link_root`. This
-   half is unrelated to seal verification and unchanged by which verifier is wired.
+2. **Import mechanism** — the loader binds the declared name directly to the verified directory. Delayed imports keep working when a temporary study folder disappears. The caller can still supply `link_root` for compatibility. It is unused. A second load in the same process requires the same executable fingerprint. An identical copy can reuse loaded classes if the original directory is still present and passes a second verification. Use a fresh interpreter to compare different builds that share a name.
 
 ### Running a case
 
