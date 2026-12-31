@@ -26,7 +26,7 @@ import hashlib
 import importlib.util
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import RLock
 from types import ModuleType
@@ -163,11 +163,16 @@ class ProvisionalPackageLoader:
         with _IMPORT_LOCK:
             existing = sys.modules.get(name)
             if existing is not None:
-                if (
-                    getattr(existing, "__file__", None) == str(init)
-                    and getattr(existing, "__teax_fingerprint__", None) == fingerprint
-                ):
-                    return existing
+                if getattr(existing, "__teax_fingerprint__", None) == fingerprint:
+                    # A generator can produce identical copies from two routes.
+                    # Keep type identity and verify the live copy too, since
+                    # delayed imports will continue to read from that directory.
+                    loaded = Path(existing.__file__)
+                    if (
+                        loaded == init
+                        or replace(self, package_dir=loaded.parent)._verify_seal() == fingerprint
+                    ):
+                        return existing
                 raise SealVerificationError(
                     f"{name} already loaded from another tree or revision. "
                     "Run distinct packages with the same name in separate processes."

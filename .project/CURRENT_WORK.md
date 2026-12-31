@@ -8,7 +8,7 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
-A generated package now remains importable after temporary evaluation directories disappear. The loader verifies each load and refuses a different tree or revision under an existing name. This fixes dc3 delayed imports after a refused case. See [evaluation](../docs/evaluation-and-study.md).
+A generated package now remains importable after temporary evaluation directories disappear. The loader verifies each load and rechecks identical copies and refuses a different revision under an existing name. This fixes dc3 delayed imports after a refused case. See [evaluation](../docs/evaluation-and-study.md).
 
 [Seeded uniform and Latin hypercube sampling](../docs/evaluation-and-study.md#paired-uniform-sampling-in-python) ships in the Python strategy API with paired replay and scalar summaries. The full suite passed 466 tests. CLI scenario files and automatic summary persistence remain open.
 

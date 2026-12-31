@@ -36,7 +36,7 @@ tree under its declared import name. Loading has two independent jobs:
    `strict=True` (the default). A failed verification raises
    `SealVerificationError` naming every diagnostic kind (`TAMPER`, `MISSING`,
    `EXTRA`, `NAME_MISMATCH`, `RUNTIME_MISMATCH`).
-2. **Import mechanism** — the loader binds the declared name directly to the verified directory. Delayed imports keep working when a temporary study folder disappears. The caller can still supply `link_root` for compatibility. It is unused. A second load in the same process requires the same directory and executable fingerprint. Use a fresh interpreter to compare different builds that share a name.
+2. **Import mechanism** — the loader binds the declared name directly to the verified directory. Delayed imports keep working when a temporary study folder disappears. The caller can still supply `link_root` for compatibility. It is unused. A second load in the same process requires the same executable fingerprint. An identical copy can reuse loaded classes if the original directory is still present and passes a second verification. Use a fresh interpreter to compare different builds that share a name.
 
 ### Running a case
 

@@ -74,10 +74,22 @@ def test_delayed_import_survives_temporary_link_cleanup(tmp_path):
     assert sys.path == before
 
 
-def test_do_not_reuse_another_package_with_same_name(tmp_path):
-    ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", tmp_path / "first").load()
-    with pytest.raises(SealVerificationError, match="already loaded"):
-        ProvisionalPackageLoader(_copy_package(tmp_path), "wi014_s4", tmp_path / "other").load()
+def test_identical_sealed_copies_share_classes(tmp_path):
+    original, digest = ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", tmp_path / "first").load()
+    duplicate, other = ProvisionalPackageLoader(
+        _copy_package(tmp_path), "wi014_s4", tmp_path / "other"
+    ).load()
+    assert original is duplicate
+    assert digest == other
+
+
+def test_recheck_active_tree_before_sharing_imports(tmp_path, monkeypatch):
+    original, _ = ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", tmp_path / "first").load()
+    tree = _copy_package(tmp_path)
+    monkeypatch.setattr(original, "__file__", str(tree / "__init__.py"))
+    (tree / "primitives.py").write_text("changed")
+    with pytest.raises(SealVerificationError, match="TAMPER"):
+        ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", tmp_path / "other").load()
 
 
 def test_changed_revision_requires_fresh_interpreter(tmp_path, monkeypatch):
