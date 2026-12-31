@@ -16,17 +16,19 @@ loader carries two **runtime-owned trust anchors** (Item 7):
 
 Both anchors are vendored from ``sysml_codegen.contracts.versions`` (a package cannot influence
 them). B3 forbids importing that module at runtime, so cross-repo agreement rests on those
-constants plus manual re-vendoring, backed by sysml-codegen's own drift test. The
-symlink-under-declared-name import mechanism below is unrelated and unchanged.
+constants plus manual re-vendoring, backed by sysml-codegen's own drift test. The loader
+resolves delayed imports against the verified package directory.
 """
+
 from __future__ import annotations
 
 import hashlib
-import importlib
+import importlib.util
 import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from threading import RLock
 from types import ModuleType
 from typing import Protocol
 
@@ -100,14 +102,16 @@ def _load_authenticated_verifier(package_dir: Path) -> ModuleType:
     return module
 
 
+_IMPORT_LOCK = RLock()
+
+
 @dataclass(frozen=True)
 class ProvisionalPackageLoader:
     """Loads a sealed package tree under its declared import name.
 
-    The package's internal imports are absolute to its declared name (e.g.
-    ``from my_plant_pkg. ...``), so the on-disk directory is exposed under that
-    name via a symlink placed in ``link_root`` (caller-supplied — this loader
-    has no opinion on where that lives).
+    Generated code uses absolute imports. Bind its declared name to the
+    resolved package directory for the life of the interpreter. Keep
+    link_root for caller compatibility, even if its lifetime is shorter.
     """
 
     package_dir: Path
@@ -117,7 +121,7 @@ class ProvisionalPackageLoader:
 
     def load(self) -> tuple[ModuleType, str]:
         fingerprint = self._verify_seal()
-        module = self._load_module()
+        module = self._load_module(fingerprint)
         return module, fingerprint
 
     def _verify_seal(self) -> str:
@@ -153,11 +157,36 @@ class ProvisionalPackageLoader:
             raise SealVerificationError(f"seal violation: {details}")
         return seal["executable_fingerprint"]
 
-    def _load_module(self) -> ModuleType:
-        self.link_root.mkdir(parents=True, exist_ok=True)
-        link = self.link_root / self.package_name
-        if not link.exists():
-            link.symlink_to(self.package_dir, target_is_directory=True)
-        if str(self.link_root) not in sys.path:
-            sys.path.insert(0, str(self.link_root))
-        return importlib.import_module(self.package_name)
+    def _load_module(self, fingerprint: str) -> ModuleType:
+        name = self.package_name
+        init = self.package_dir.resolve() / "__init__.py"
+        with _IMPORT_LOCK:
+            existing = sys.modules.get(name)
+            if existing is not None:
+                if (
+                    getattr(existing, "__file__", None) == str(init)
+                    and getattr(existing, "__teax_fingerprint__", None) == fingerprint
+                ):
+                    return existing
+                raise SealVerificationError(
+                    f"{name} already loaded from another tree or revision. "
+                    "Run distinct packages with the same name in separate processes."
+                )
+            prefix = name + "."
+            if any(key.startswith(prefix) for key in sys.modules.copy()):
+                raise SealVerificationError(f"submodules of {name} already loaded")
+            spec = importlib.util.spec_from_file_location(name, init)
+            if spec is None or spec.loader is None:
+                raise ImportError(f"cannot load {name} from {init}")
+            module = importlib.util.module_from_spec(spec)
+            # Register before execution so generated absolute imports resolve.
+            sys.modules[name] = module
+            try:
+                spec.loader.exec_module(module)
+                module.__teax_fingerprint__ = fingerprint
+            except BaseException:
+                for key in sys.modules.copy():
+                    if key == name or key.startswith(prefix):
+                        sys.modules.pop(key, None)
+                raise
+            return module

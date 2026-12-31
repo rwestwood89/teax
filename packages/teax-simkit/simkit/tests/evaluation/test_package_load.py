@@ -3,6 +3,7 @@
 ``contracts/verify.py`` copy — INV-8/B3, design.md `packages/teax-simkit
 design`), not the retired inlined hash check.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -10,7 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from simkit.evaluation.package_load import ProvisionalPackageLoader, SealVerificationError
+from simkit.evaluation.package_load import (
+    ProvisionalPackageLoader,
+    SealVerificationError,
+)
 
 from .conftest import FIXTURE_DIR
 
@@ -22,7 +26,7 @@ def _copy_package(dest: Path) -> Path:
 
 
 def test_sealed_package_loads_with_verification_on(tmp_path):
-    package_dir = _copy_package(tmp_path)
+    package_dir = FIXTURE_DIR
     loader = ProvisionalPackageLoader(
         package_dir=package_dir, package_name="wi014_s4", link_root=tmp_path / "link"
     )
@@ -53,3 +57,47 @@ def test_unhashed_extra_file_fails_with_named_diagnostic(tmp_path):
 
     with pytest.raises(SealVerificationError, match="EXTRA"):
         loader.load()
+
+
+def test_delayed_import_survives_temporary_link_cleanup(tmp_path):
+    from importlib import import_module
+    import sys
+    from tempfile import TemporaryDirectory
+
+    before = sys.path.copy()
+    with TemporaryDirectory() as root:
+        first, _ = ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", Path(root)).load()
+    second, _ = ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", tmp_path).load()
+    assert first is second
+    child = import_module("wi014_s4.handwritten")
+    assert Path(child.__file__).parent == FIXTURE_DIR / "handwritten"
+    assert sys.path == before
+
+
+def test_do_not_reuse_another_package_with_same_name(tmp_path):
+    ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", tmp_path / "first").load()
+    with pytest.raises(SealVerificationError, match="already loaded"):
+        ProvisionalPackageLoader(_copy_package(tmp_path), "wi014_s4", tmp_path / "other").load()
+
+
+def test_changed_revision_requires_fresh_interpreter(tmp_path, monkeypatch):
+    loader = ProvisionalPackageLoader(FIXTURE_DIR, "wi014_s4", tmp_path)
+    loader.load()
+    monkeypatch.setattr(ProvisionalPackageLoader, "_verify_seal", lambda self: "changed")
+    with pytest.raises(SealVerificationError, match="another tree or revision"):
+        loader.load()
+
+
+def test_initialization_failure_cleans_partial_imports(tmp_path, monkeypatch):
+    import sys
+
+    name = "partial_import_test_package"
+    (tmp_path / "__init__.py").write_text(
+        "from . import inner\nraise ValueError('failed initialization')\n"
+    )
+    (tmp_path / "inner.py").write_text("value=3\n")
+    loader = ProvisionalPackageLoader(tmp_path, name, tmp_path / "link")
+    monkeypatch.setattr(ProvisionalPackageLoader, "_verify_seal", lambda self: "isolated")
+    with pytest.raises(ValueError, match="failed initialization"):
+        loader.load()
+    assert name not in sys.modules and name + ".inner" not in sys.modules
