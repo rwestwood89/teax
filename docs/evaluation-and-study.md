@@ -36,7 +36,9 @@ tree under its declared import name. Loading has two independent jobs:
    `strict=True` (the default). A failed verification raises
    `SealVerificationError` naming every diagnostic kind (`TAMPER`, `MISSING`,
    `EXTRA`, `NAME_MISMATCH`, `RUNTIME_MISMATCH`).
-2. **Import mechanism** — the loader binds the declared name directly to the verified directory. Delayed imports keep working when a temporary study folder disappears. The caller can still supply `link_root` for compatibility. It is unused. A second load in the same process requires the same executable fingerprint. An identical copy can reuse loaded classes if the original directory is still present and passes a second verification. Use a fresh interpreter to compare different builds that share a name.
+2. **Import mechanism** — the loader binds the declared name directly to the verified directory. Delayed imports keep working when a temporary study folder disappears, provided the generated package itself remains available. The caller can still supply `link_root` for compatibility. It is unused. A second load in the same process requires the same executable fingerprint. An identical copy can reuse loaded classes if the original directory is still present and passes a second verification. Use a fresh interpreter to compare different builds that share a name.
+
+Keep the generated package directory for the whole Python process when you plan to reuse its name. For example, build once before checking training and validation samples. A second identical build in another directory cannot restore a deleted first package. Already loaded classes may still import code from the first path. If verification of that path fails, the loader identifies the original directory, preserves the seal diagnostic and refuses the second load. Start a fresh process to load the new copy.
 
 ### Running a case
 

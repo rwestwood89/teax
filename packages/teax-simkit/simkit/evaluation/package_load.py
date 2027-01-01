@@ -168,10 +168,18 @@ class ProvisionalPackageLoader:
                     # Keep type identity and verify the live copy too, since
                     # delayed imports will continue to read from that directory.
                     loaded = Path(existing.__file__)
-                    if (
-                        loaded == init
-                        or replace(self, package_dir=loaded.parent)._verify_seal() == fingerprint
-                    ):
+                    if loaded == init:
+                        return existing
+                    try:
+                        active = replace(self, package_dir=loaded.parent)._verify_seal()
+                    except SealVerificationError as error:
+                        raise SealVerificationError(
+                            f"Cannot reuse {name} because its original package directory "
+                            f"{loaded.parent} failed verification. Keep the original tree "
+                            f"until evaluation ends or load the new copy in a fresh process. "
+                            f"{error}"
+                        ) from error
+                    if active == fingerprint:
                         return existing
                 raise SealVerificationError(
                     f"{name} already loaded from another tree or revision. "

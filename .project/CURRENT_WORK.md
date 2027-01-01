@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Package reuse](../docs/evaluation-and-study.md) now names the original package directory when rechecking a second identical build fails there. Keep the first package alive for repeated evaluations or start a fresh process. The temporary study folder can still expire.
+
 [Restarting hourly calculations](../docs/fixed-step.md#continue-a-run-after-a-process-stops) keeps complete blocks in a dedicated SQLite file. A restart checks the input series and saved outputs and uses the last feedback values. The caller identifies the implementation.
 
 [Study inspection](../docs/evaluation-and-study.md#inspect-saved-evidence) opens SQLite read-only. Queries and summaries check the evidence digest and executable fingerprint before exposing results. Repeated storage of the same evidence checks the existing bytes before reuse.
