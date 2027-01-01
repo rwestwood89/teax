@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from collections import Counter
 from collections.abc import Sequence
@@ -14,7 +13,7 @@ from typing import Any
 import numpy as np
 
 from .compatibility import Compatibility
-from .evidence_io import decode_evidence
+from .evidence_io import read_evidence
 from .identity import digest_of
 from .store import StudyStore
 
@@ -69,25 +68,13 @@ def summarize_store(store: StudyStore, outputs: Sequence[str]) -> dict[str, Any]
         state, sha = row["state"], row["evidence_digest"]
         states[state] += 1
         series.append((row["candidate_id"], state, sha))
-        if sha is None:
-            if state != "execution_failed":
-                raise ValueError("missing case evidence")
+        evidence = read_evidence(
+            store.artifacts_dir, row, identity.executable_fingerprint
+        )
+        if evidence is None:
             headline = "no_evidence"
             fields = {}
         else:
-            if len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha):
-                raise ValueError("invalid evidence digest")
-            content = (store.artifacts_dir / f"{sha}.json").read_bytes()
-            if hashlib.sha256(content).hexdigest() != sha:
-                raise ValueError(
-                    f"summary evidence digest mismatch for {row['candidate_id']}"
-                )
-            evidence = decode_evidence(json.loads(content))
-            if (
-                evidence["provenance"]["executable_fingerprint"]
-                != identity.executable_fingerprint
-            ):
-                raise ValueError("summary execution identity mismatch")
             fields = evidence["outputs"]
             headline = evidence["responses"].get("headline", "unconstrained")
         headlines[headline] += 1

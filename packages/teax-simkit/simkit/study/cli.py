@@ -11,7 +11,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import sys
+from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
 
@@ -25,7 +27,7 @@ from .failures import IncompatibleStore
 from .model_contract import load_model_contract, ships_constraint_report
 from .query import StudyQuery
 from .runner import StudyRunner
-from .store import StudyStore
+from .store import StudyReader, StudyStore
 from .summary import write_summary
 
 
@@ -110,20 +112,21 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         print(f"no store at '{args.store}' — run 'create' first", file=sys.stderr)
         return 1
     config = load_study_config(args.config)
-    store = StudyStore(args.store)
     try:
-        query = StudyQuery(store, config.package.dir)
-        cases = query.cases(
-            parameter=args.parameter,
-            output=args.output,
-            constraint=args.constraint,
-            state=args.state,
-            disposition=args.disposition,
-        )
-        for view in cases:
-            print(json.dumps(asdict(view)))
-    finally:
-        store.close()
+        with closing(StudyReader(args.store)) as store:
+            query = StudyQuery(store, config.package.dir)
+            cases = query.cases(
+                parameter=args.parameter,
+                output=args.output,
+                constraint=args.constraint,
+                state=args.state,
+                disposition=args.disposition,
+            )
+    except (sqlite3.Error, OSError, ValueError) as error:
+        print(f"inspect: {error}", file=sys.stderr)
+        return 1
+    for view in cases:
+        print(json.dumps(asdict(view)))
     return 0
 
 

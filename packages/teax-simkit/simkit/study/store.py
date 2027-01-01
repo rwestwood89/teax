@@ -18,6 +18,7 @@ rename -> `root/artifacts/{digest}.json` -> fsync dir (INV-B, INV-C). The
 per-lease subdir attributes a crashed orphan tmp to its (dead) lease,
 distinguishing it from a live runner's in-flight tmp.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -28,12 +29,18 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from .compatibility import Compatibility
 from .crash import NO_CRASH, CrashController
-from .failures import IncompatibleStore, RetryableStoreError, StudyLeaseLost, StudyLocked
+from .failures import (
+    IncompatibleStore,
+    RetryableStoreError,
+    StudyLeaseLost,
+    StudyLocked,
+)
 from .identity import canonical_bytes
 
 _SCHEMA = """
@@ -90,7 +97,38 @@ def _fsync_dir(path: Path) -> None:
         os.close(fd)
 
 
-class StudyStore:
+class StudyReader:
+    """Read an existing study without creating a database or changing its journal mode."""
+
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = Path(db_path)
+        self.root = self.db_path.parent
+        self.artifacts_dir = self.root / "artifacts"
+        self.conn = sqlite3.connect(
+            self.db_path.resolve().as_uri() + "?mode=ro",
+            uri=True,
+            timeout=30.0,
+            isolation_level=None,
+        )
+        self.conn.row_factory = sqlite3.Row
+
+    def close(self) -> None:
+        self.conn.close()
+
+    def ordered_cases(self) -> list[dict]:
+        rows = self.conn.execute("SELECT * FROM cases ORDER BY commit_order").fetchall()
+        return [dict(row) for row in rows]
+
+    def referenced_digests(self) -> set[str]:
+        return {
+            row["evidence_digest"]
+            for row in self.conn.execute(
+                "SELECT evidence_digest FROM cases WHERE evidence_digest IS NOT NULL"
+            )
+        }
+
+
+class StudyStore(StudyReader):
     """SQLite study store. One instance is one open handle; at most one
     instance at a time may hold the live runner lease (INV-F)."""
 
@@ -102,7 +140,9 @@ class StudyStore:
         self.root = self.db_path.parent
         self.artifacts_dir = self.root / "artifacts"
         self.staging_dir = self.root / "staging"
-        self.conn = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
+        self.conn = sqlite3.connect(
+            str(self.db_path), timeout=30.0, isolation_level=None
+        )
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=FULL")
         self.conn.row_factory = sqlite3.Row
@@ -123,7 +163,7 @@ class StudyStore:
     # -- lifecycle -------------------------------------------------------
 
     @classmethod
-    def create_or_open(cls, db_path: Path, compat: Compatibility) -> "StudyStore":
+    def create_or_open(cls, db_path: Path, compat: Compatibility) -> StudyStore:
         exists = Path(db_path).exists()
         store = cls(db_path)
         if not exists:
@@ -184,7 +224,11 @@ class StudyStore:
             row = self.conn.execute(
                 "SELECT * FROM runner_lease WHERE singleton = 1"
             ).fetchone()
-            if row is not None and not row["released"] and not self._lease_is_dead(row, now):
+            if (
+                row is not None
+                and not row["released"]
+                and not self._lease_is_dead(row, now)
+            ):
                 raise StudyLocked(
                     f"study lease held by pid={row['pid']} host={row['hostname']!r}"
                 )
@@ -347,7 +391,15 @@ class StudyStore:
         digest = hashlib.sha256(payload).hexdigest()
         final_path = self.artifacts_dir / f"{digest}.json"
         if final_path.exists():
-            return digest  # already durably staged (resume / replicate dedup)
+            try:
+                existing = final_path.read_bytes()
+            except OSError as error:
+                raise RetryableStoreError(str(error)) from error
+            if existing != payload:
+                raise ValueError(
+                    f"existing evidence digest mismatch for {candidate_id}"
+                )
+            return digest
 
         if self.lease_id is None:
             raise StudyLeaseLost("no lease held")
@@ -360,7 +412,9 @@ class StudyStore:
                 handle.write(payload[:half])
                 handle.flush()
                 os.fsync(handle.fileno())
-                crash.maybe_crash("mid_staging", candidate_id)  # tmp truncated, final absent
+                crash.maybe_crash(
+                    "mid_staging", candidate_id
+                )  # tmp truncated, final absent
                 handle.write(payload[half:])
                 handle.flush()
                 os.fsync(handle.fileno())
@@ -392,8 +446,12 @@ class StudyStore:
         """
         digest = None
         if evidence_json is not None:
-            digest = self._stage_artifact(attempt_id, evidence_json, crash, candidate_id)
-        crash.maybe_crash("before_commit", candidate_id)  # artifact durable, case not yet committed
+            digest = self._stage_artifact(
+                attempt_id, evidence_json, crash, candidate_id
+            )
+        crash.maybe_crash(
+            "before_commit", candidate_id
+        )  # artifact durable, case not yet committed
         self._fenced_execute(
             "INSERT INTO cases "
             "(study_id, candidate_id, proposal_id, attempt_id, state, inputs_json, "
@@ -412,18 +470,6 @@ class StudyStore:
         )
         return digest
 
-    def ordered_cases(self) -> list[dict]:
-        rows = self.conn.execute("SELECT * FROM cases ORDER BY commit_order").fetchall()
-        return [dict(row) for row in rows]
-
-    def referenced_digests(self) -> set[str]:
-        return {
-            row["evidence_digest"]
-            for row in self.conn.execute(
-                "SELECT evidence_digest FROM cases WHERE evidence_digest IS NOT NULL"
-            )
-        }
-
     # -- GC (L2-1, L3-5) -----------------------------------------------------
 
     def gc(self) -> dict:
@@ -434,8 +480,14 @@ class StudyStore:
         is released or dead (reclaim already proved it dead).
         """
         now = time.time()
-        row = self.conn.execute("SELECT * FROM runner_lease WHERE singleton = 1").fetchone()
-        if row is not None and not row["released"] and not self._lease_is_dead(row, now):
+        row = self.conn.execute(
+            "SELECT * FROM runner_lease WHERE singleton = 1"
+        ).fetchone()
+        if (
+            row is not None
+            and not row["released"]
+            and not self._lease_is_dead(row, now)
+        ):
             raise StudyLocked("GC refused: a runner lease is live")
 
         referenced = self.referenced_digests()
@@ -451,4 +503,7 @@ class StudyStore:
                 artifact.unlink()
                 artifacts_collected += 1
 
-        return {"tmps_collected": tmps_collected, "artifacts_collected": artifacts_collected}
+        return {
+            "tmps_collected": tmps_collected,
+            "artifacts_collected": artifacts_collected,
+        }
