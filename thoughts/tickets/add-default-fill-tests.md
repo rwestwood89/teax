@@ -3,9 +3,9 @@
 **Created:** 2025-09-20 21:25 UTC
 **Priority:** Medium
 **Type:** Bug
-**Status:** Open
+**Status:** Closed
 
-> 30 December 2026 — Add assertions that supplied nondefault timezone and currency values survive. The rate-data tests currently check presence.
+> 1 January 2027 — Explicit UTC and CAD choices and a 6.25-hour design setting survive validation. The missing design input uses the declared battery defaults. See test_default_preservation.py.
 
 ## Overview
 

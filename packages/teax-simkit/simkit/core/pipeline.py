@@ -21,6 +21,7 @@ from .pipeline_executor import (
 )
 from .pipeline_registry import PipelineModuleRegistry
 from .pipeline_validator import PipelineValidationError
+from .provenance import runtime_record
 
 if TYPE_CHECKING:
     from ..io.output_router import OutputRouter
@@ -58,9 +59,11 @@ def _build_provenance(
     specification: PipelineSpecification,
     module_versions: Mapping[str, str],
     run_metadata: schema.PipelineRunMetadata,
+    feature_flags: dict[str, bool],
 ) -> schema.Provenance:
     config_payload = specification.model_dump(mode="json")
-    return schema.Provenance(
+    return runtime_record(
+        feature_flags=feature_flags,
         config_hash=_config_hash(config_payload),
         module_versions=dict(module_versions),
         notes=run_metadata.run_description or "Async demo pipeline v0.1",
@@ -147,6 +150,7 @@ def execute_pipeline(
         schema_type_registry = _build_schema_type_registry(custom_schema_types)
         entry_loaders = _build_entry_loaders(custom_schema_types)
 
+    custom_registry = registry is not None
     # Use custom registry if provided, otherwise create empty registry
     # (most pipelines require a registry - domain packages provide these)
     if registry is None:
@@ -197,14 +201,28 @@ def execute_pipeline(
             run_name=run_name_hint,
             pipeline_metadata=metadata,
         )
-        produced_outputs = run_result.outputs
     except PipelineValidationError as exc:  # pragma: no cover
         raise RuntimeError(f"Pipeline execution failed: {exc}") from exc
 
-    # TODO: I think we may want to just have the entire spec somewhere here
     pipeline_metadata = _build_pipeline_metadata(specification)
-    provenance = _build_provenance(specification, run_result.module_versions, pipeline_metadata)
-    # Also may want to dump these json files to the output directory as well
+    provenance = _build_provenance(
+        specification,
+        run_result.module_versions,
+        pipeline_metadata,
+        feature_flags={
+            "custom_registry": custom_registry,
+            "custom_output_router": output_router is not None,
+            "custom_schema_types": bool(custom_schema_types),
+            "in_memory": router.in_memory,
+        },
+    )
+    if not router.in_memory and run_result.manifest is not None:
+        manifest = run_result.manifest
+        path = (
+            Path(manifest.base_output_dir) / manifest.run_directory / "provenance.json"
+        )
+        with path.open("x", encoding="utf-8") as stream:
+            stream.write(provenance.model_dump_json(indent=2) + "\n")
     return replace(
         run_result,
         pipeline_metadata=pipeline_metadata,

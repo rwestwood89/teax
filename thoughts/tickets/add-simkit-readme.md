@@ -3,9 +3,9 @@
 **Created:** 2025-09-20 21:25 UTC
 **Priority:** Medium
 **Type:** Design
-**Status:** Open
+**Status:** Closed
 
-> 30 December 2026 — After the package split, the requested guide belongs at `packages/teax-simkit/README.md`. The root and battery READMEs cover different scopes.
+> 1 January 2027 — The package README covers both workflows. Ran the framework example and checked the battery notebook against the current JSON fixture and wrapped outputs.
 
 ## Overview
 
@@ -17,4 +17,4 @@ Document the async demo package with a README that explains module responsibilit
 - Include instructions for running the async pipeline (`python -m simkit.core.pipeline` or tests) and the manual notebook workflow.
 - Highlight where defaults, flags, and fixtures live to help new contributors.
 - Success criteria: README exists at `simkit/README.md`, reviewed for clarity, and referenced sections align with current project structure.
-- Should be as detailed as possible while keeping under 80 lines. 
+- Should be as detailed as possible while keeping under 80 lines.

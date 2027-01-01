@@ -37,6 +37,7 @@ import pandas as pd
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Field,
     computed_field,
     model_validator,
 )
@@ -161,6 +162,11 @@ class FinancialResults(StrictBaseModel):
 class Provenance(StrictBaseModel):
     config_hash: str
     module_versions: Dict[str, str]
+    python_version: str | None = None
+    python_implementation: str | None = None
+    recorded_at: datetime | None = None
+    dependency_versions: dict[str, str | None] = Field(default_factory=dict)
+    feature_flags: dict[str, bool] = Field(default_factory=dict)
     notes: Optional[str]
     output_folder: Optional[str] = None
 

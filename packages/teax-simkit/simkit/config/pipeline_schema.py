@@ -360,6 +360,10 @@ def _parse_exit_outputs(
             raise ValueError(
                 f"Output '{field}' in module '{module_key}' must use a filename without directories"
             )
+        if filename.casefold() in {"provenance.json", "manifest.json"}:
+            raise ValueError(
+                f"Output filename '{filename}' is reserved for run metadata"
+            )
         if filename in filenames:
             raise ValueError(
                 f"ExitPoint module '{module_key}' declares duplicate destination filename '{filename}'"

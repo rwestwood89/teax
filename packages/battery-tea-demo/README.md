@@ -28,9 +28,10 @@ pip install -e packages/battery-tea-demo[dev]
 
 ### Using the Battery Registry
 
+Run this example from packages/battery-tea-demo. The [manual notebook](notebooks/manual_mode_demo.ipynb) uses the same working directory.
+
 ```python
-from battery_tea import create_battery_registry
-from battery_tea.schemas import Geography, RateInfo, LoadProfile8760
+from battery_tea import create_battery_registry, linear_demo_schema_types
 from simkit.core.pipeline import execute_pipeline
 
 # Create registry with all battery modules
@@ -41,7 +42,7 @@ result = execute_pipeline(
     "battery_tea/tests/fixtures/pipeline_configs/demo_linear_alt.yaml",
     output_dir="outputs/",
     registry=registry,
-    custom_schema_types=[Geography, RateInfo, LoadProfile8760],
+    custom_schema_types=linear_demo_schema_types(),
 )
 
 print(result.outputs.keys())
@@ -62,7 +63,7 @@ result = module.run(
         utility="PGE",
     )
 )
-rate_info = result.data
+rate_info = result.data.root
 ```
 
 ## Package Structure
