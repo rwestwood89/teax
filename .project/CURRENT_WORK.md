@@ -4,9 +4,11 @@ Updated 1 January 2027.
 
 ## Open work
 
-The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven archives and the remaining tests. The [custom registry](../thoughts/tickets/custom-module-package-registration.md) works locally. Its three external fusion_modeling tests and the pre-PR fusion-tea persistence run remain unverified. The [MATLAB bridge](../thoughts/tickets/synchronous-sim.md) remains open. The [module guide](../docs/adding-modules.md) is implemented and awaits a separate maintainer review.
+The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven archives and the remaining tests. The [MATLAB bridge](../thoughts/tickets/synchronous-sim.md) remains open. The [module guide](../docs/adding-modules.md) is implemented and awaits a separate maintainer review.
 
 ## Shipped
+
+[External registration and JSON persistence](reports/2027-01-01-fusion.md) passed on the generated IFE plant. The July and current runners produced identical output files with and without explicit writers. Both runners print 11 numerical checks. The original three Phase 4 tests remain unavailable.
 
 The [framework walkthrough](../packages/teax-simkit/README.md) covers direct pipeline records and links to both demos. Direct pipeline runs save Python and dependency versions alongside the output manifest. The in-memory router returns the same fields without creating files. The study evidence schema stays unchanged. The battery example now reads the configured JSON load, unwraps module outputs and checks the full manual notebook in tests. The input-directory override and supplied battery defaults have regression tests.
 
