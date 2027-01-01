@@ -1,6 +1,6 @@
 # Current Work
 
-Updated 31 December 2026.
+Updated 1 January 2027.
 
 ## Open work
 
@@ -10,7 +10,7 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 A generated package now remains importable after temporary evaluation directories disappear. The loader verifies each load and rechecks identical copies and refuses a different revision under an existing name. This fixes dc3 delayed imports after a refused case. See [evaluation](../docs/evaluation-and-study.md).
 
-[Seeded uniform and Latin hypercube sampling](../docs/evaluation-and-study.md#paired-uniform-sampling-in-python) ships in the Python strategy API with paired replay and scalar summaries. The full suite passed 466 tests. CLI scenario files and automatic summary persistence remain open.
+[Seeded uniform and Latin hypercube sampling](../docs/evaluation-and-study.md#paired-uniform-sampling-in-python) ships in the Python strategy API with paired replay and scalar summaries. [Sampled study files](../docs/evaluation-and-study.md#seeded-sampling-in-a-study-yaml-file) now support the same configuration through CLI creation and resume. The full suite passed 492 tests including interrupted sample replay and existing grid compatibility. Automatic summary persistence remains open.
 
 PRs #2–5 delivered primitive persistence, execution and crash-safe studies, constraint semantics and numeric evidence v3. Both evaluators [identify the failed generated module](completed/20261230_gap-close-f1-normalization/audit.md) and preserve the arithmetic exception as its cause. The [routing ticket](../thoughts/tickets/revamp-exit-point-output-routing.md) is closed. The repository suite passed all 454 tests after the archive moves.
 
