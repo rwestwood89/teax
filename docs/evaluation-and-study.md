@@ -275,4 +275,36 @@ the same draws. All five enter the compatibility fingerprint. Pass a full
 numeric outcome series and aligned Boolean verdicts to
 `summarize(values, passed)`. Failed cases contribute to the distribution.
 The caller persists the returned scalar summary alongside its evidence.
-Hourly arrays stay outside scalar evidence. The grid CLI is unchanged.
+Hourly arrays stay outside scalar evidence.
+
+## Seeded sampling in a study YAML file
+
+Use a single `sampling` block in place of `grid`. Keep the package, study ID,
+policy and fixed fields as usual. Use the exact input field names of the
+selected package. For a model that takes price and efficiency, a plan
+with 200 paired candidates looks like this.
+
+```yaml
+sampling:
+  method: latin
+  samples: 200
+  seed: 42
+  variables:
+    - [price, 0.6, 1.3]
+    - [efficiency, 0.8, 0.9]
+```
+
+The ordered triples give the input name, inclusive lower bound and
+exclusive upper bound. The default method is `random`. Supply a positive
+integer count and a nonnegative integer seed. Keep every sampled field
+out of `fixed`. The CLI uses the same sampling strategy as the Python
+example above. `create`, `run` and `resume` work as for a grid study.
+
+To compare two designs, keep the sample configuration and NumPy version
+identical, change only the fixed design values and study ID, and write
+to distinct stores. Pair results by proposal index. A study budget below
+the sample count evaluates only a prefix. That prefix need not cover
+every Latin hypercube stratum. Resume reconstructs the original streams.
+Changing a seed, method, range, count, variable order or NumPy version
+requires a separate store. Existing grid studies keep their original
+fingerprints.
