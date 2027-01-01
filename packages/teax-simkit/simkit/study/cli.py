@@ -163,7 +163,18 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser.add_argument(
         "--disposition",
         default=None,
-        choices=["reject", "penalize", "keep-for-boundary", "feed-strategy"],
+        choices=[
+            "reject",
+            "penalize",
+            "keep-for-boundary",
+            "feed-strategy",
+            "feasible",
+            "infeasible",
+            "indeterminate",
+            "partial_coverage",
+            "not_assessed",
+            "unconstrained",
+        ],
     )
     inspect_parser.set_defaults(func=cmd_inspect)
 

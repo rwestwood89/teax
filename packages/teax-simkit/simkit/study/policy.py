@@ -5,11 +5,13 @@ Just enough to produce the three case states and exercise
 queries, and CLI are Item 12 (spec.md#assessment-policy-boundary);
 `ModelEvidence` is never mutated.
 """
+
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Callable, Literal, Mapping, Protocol
+from typing import Any, Literal, Protocol
 
 from simkit.evaluation.evidence import ModelEvidence, UnknownHeadlineToken
 
@@ -102,7 +104,9 @@ class AssessmentFailed(Exception):
 
 
 class Policy(Protocol):
-    def assess(self, evidence: ModelEvidence, *, candidate_id: str) -> dict[str, Any]: ...
+    def assess(
+        self, evidence: ModelEvidence, *, candidate_id: str
+    ) -> dict[str, Any]: ...
 
 
 class DispositionPolicy:
@@ -193,7 +197,9 @@ class ObjectivePolicy:
         # AttributeError here, not a silent reversion to the default.
         opt_in = "keep-for-boundary" if config is None else config.partial_coverage
         self._headlines_taking_the_objective_path = frozenset(
-            {"satisfied", "partial_coverage"} if opt_in == "feed-strategy" else {"satisfied"}
+            {"satisfied", "partial_coverage"}
+            if opt_in == "feed-strategy"
+            else {"satisfied"}
         )
 
     def assess(self, evidence: ModelEvidence, *, candidate_id: str) -> dict[str, Any]:
@@ -202,8 +208,10 @@ class ObjectivePolicy:
         # on a configured role before the headline is ever read.
         if "headline" not in evidence.responses:
             return {
-                "disposition": "unconstrained", "headline": None,
-                "objectives": {}, "penalty": None,
+                "disposition": "unconstrained",
+                "headline": None,
+                "objectives": {},
+                "penalty": None,
             }
         objective_values: dict[str, float] = {}
         for objective in self.objectives:
@@ -227,8 +235,10 @@ class ObjectivePolicy:
                 headline, _HEADLINE_DISPOSITION, "_HEADLINE_DISPOSITION"
             )
             return {
-                "disposition": disposition, "headline": headline,
-                "objectives": objective_values, "penalty": None,
+                "disposition": disposition,
+                "headline": headline,
+                "objectives": objective_values,
+                "penalty": None,
                 **_coverage_of(evidence),
             }
 
@@ -236,23 +246,39 @@ class ObjectivePolicy:
             value = objective_values[objective.output]
             if _beyond_penalty_threshold(objective, value):
                 return {
-                    "disposition": "penalize", "headline": headline,
-                    "objectives": objective_values, "penalty": value,
+                    "disposition": "penalize",
+                    "headline": headline,
+                    "objectives": objective_values,
+                    "penalty": value,
                     **_coverage_of(evidence),
                 }
         return {
-            "disposition": "feed-strategy", "headline": headline,
-            "objectives": objective_values, "penalty": None,
+            "disposition": "feed-strategy",
+            "headline": headline,
+            "objectives": objective_values,
+            "penalty": None,
             **_coverage_of(evidence),
         }
 
 
 PolicyFactory = Callable[[tuple[ObjectiveSpec, ...], Mapping[str, str], Any], Policy]
 
-# name -> factory(objectives, response_roles, policy_config). `policy_config`
-# is the raw `study.config.PolicyConfig` (typed loosely here to avoid a
-# policy<->config import cycle; only `ObjectivePolicy` needs it, and since
-# CONSTRAINT-SEMANTICS Item 3 it reads one field off it — `partial_coverage`.
+
+def _disposition_policy(
+    objectives: tuple[ObjectiveSpec, ...],
+    response_roles: Mapping[str, str],
+    config: Any,
+) -> DispositionPolicy:
+    """Expose the evidence-only policy without its injected test failures."""
+    if objectives or response_roles or config.partial_coverage != "keep-for-boundary":
+        raise ValueError(
+            "disposition/v1 cannot set objectives, response roles or steering options"
+        )
+    return DispositionPolicy()
+
+
+# Build a policy from the validated study configuration.
 POLICY_REGISTRY: dict[str, PolicyFactory] = {
     "objective/v1": ObjectivePolicy,
+    "disposition/v1": _disposition_policy,
 }

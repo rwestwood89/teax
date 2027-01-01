@@ -350,3 +350,21 @@ Both report finite count, missing count, nonfinite count, arithmetic mean
 and linearly interpolated 10th, 50th and 90th percentiles. An empty
 finite set has null statistics. The CLI verifies each referenced
 artifact's content digest and executable identity before publishing.
+
+## Retain feasibility decisions without an objective
+
+Use the built-in disposition policy when the study asks which cases
+meet their constraints and has no optimization objective.
+
+```yaml
+policy:
+  name: disposition/v1
+```
+
+The policy maps satisfied to feasible and violated to infeasible. It
+retains indeterminate, partial_coverage and not_assessed as separate
+dispositions. Cases without constraints are unconstrained. To retrieve
+failed constraints use `teax-study inspect` with the same config and
+store plus `--disposition infeasible`. Execution and assessment failures
+are separate case states. The policy rejects objectives, response roles
+and the option to feed partial coverage to the search strategy.
