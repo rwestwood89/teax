@@ -3,7 +3,9 @@
 **Created:** 2025-11-07
 **Priority:** High
 **Type:** Design
-**Status:** Implemented locally, external acceptance pending
+**Status:** Implemented and verified on generated fusion-tea packages
+
+> 1 January 2027 — [Current external acceptance](../../.project/reports/2027-01-01-fusion.md) covers two real generated model trees with live and snapshot execution. The original three Phase 4 tests are unavailable.
 
 > 30 December 2026 — Option A shipped through the registry argument to `execute_pipeline`. The battery integration tests exercise it. The three requested fusion_modeling tests remain unverified.
 
