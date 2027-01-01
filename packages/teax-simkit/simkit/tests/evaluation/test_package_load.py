@@ -60,8 +60,8 @@ def test_unhashed_extra_file_fails_with_named_diagnostic(tmp_path):
 
 
 def test_delayed_import_survives_temporary_link_cleanup(tmp_path):
-    from importlib import import_module
     import sys
+    from importlib import import_module
     from tempfile import TemporaryDirectory
 
     before = sys.path.copy()
@@ -113,3 +113,31 @@ def test_initialization_failure_cleans_partial_imports(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="failed initialization"):
         loader.load()
     assert name not in sys.modules and name + ".inner" not in sys.modules
+
+
+def test_expired_original_requires_a_fresh_process(tmp_path, monkeypatch):
+    import sys
+    from tempfile import TemporaryDirectory
+
+    # Simulate the first import in a fresh interpreter even when a prior
+    # test has already loaded the fixture or one of its children.
+    name = "wi014_s4"
+    for key in list(sys.modules):
+        if key == name or key.startswith(name + "."):
+            monkeypatch.delitem(sys.modules, key)
+    try:
+        with TemporaryDirectory(dir=tmp_path) as root:
+            tree = _copy_package(Path(root))
+            original, _ = ProvisionalPackageLoader(tree, name, tmp_path).load()
+            assert Path(original.__file__).parent == tree
+        assert not tree.exists()
+        with pytest.raises(SealVerificationError, match="original package directory") as error:
+            ProvisionalPackageLoader(FIXTURE_DIR, name, tmp_path).load()
+        assert "fresh process" in str(error.value)
+        assert str(tree) in str(error.value)
+        assert sys.modules[name] is original
+        assert isinstance(error.value.__cause__, SealVerificationError)
+    finally:
+        for key in list(sys.modules):
+            if key == name or key.startswith(name + "."):
+                sys.modules.pop(key)
