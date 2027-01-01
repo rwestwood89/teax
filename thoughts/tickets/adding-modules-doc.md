@@ -3,9 +3,9 @@
 **Created:** 2025-09-21 17:51 PDT
 **Priority:** Medium
 **Type:** Design
-**Status:** Open
+**Status:** Implemented, maintainer review pending
 
-> 30 December 2026 — CLAUDE.md covers registration and tests. A short linked contributor guide and its review remain outstanding.
+> 1 January 2027 — The contribution guide is in docs/adding-modules.md. Checked the examples and API against the framework tests. A separate maintainer review has not been recorded.
 
 ## Overview
 Create a contributor-facing guide describing how to implement, test, and register new dynamic pipeline modules.

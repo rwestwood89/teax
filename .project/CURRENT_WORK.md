@@ -4,9 +4,11 @@ Updated 1 January 2027.
 
 ## Open work
 
-The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven archives and the remaining tests. The [custom registry](../thoughts/tickets/custom-module-package-registration.md) works locally. Its three external fusion_modeling tests and the pre-PR fusion-tea persistence run remain unverified. The [MATLAB bridge](../thoughts/tickets/synchronous-sim.md), preservation of supplied defaults, runtime provenance, simkit README and module contribution guide remain open.
+The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven archives and the remaining tests. The [custom registry](../thoughts/tickets/custom-module-package-registration.md) works locally. Its three external fusion_modeling tests and the pre-PR fusion-tea persistence run remain unverified. The [MATLAB bridge](../thoughts/tickets/synchronous-sim.md) remains open. The [module guide](../docs/adding-modules.md) is implemented and awaits a separate maintainer review.
 
 ## Shipped
+
+The [framework walkthrough](../packages/teax-simkit/README.md) covers direct pipeline records and links to both demos. Direct pipeline runs save Python and dependency versions alongside the output manifest. The in-memory router returns the same fields without creating files. The study evidence schema stays unchanged. The battery example now reads the configured JSON load, unwraps module outputs and checks the full manual notebook in tests. The input-directory override and supplied battery defaults have regression tests.
 
 [Fixed-interval runs](../docs/fixed-step.md) accept aligned numeric series and named scalar calculations. Preserve state between blocks with the returned next_state. The Python runner is independent of the MATLAB bridge and multi-rate scheduling ticket.
 

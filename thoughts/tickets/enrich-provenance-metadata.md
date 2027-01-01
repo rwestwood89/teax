@@ -3,9 +3,9 @@
 **Created:** 2025-09-20 21:25 UTC
 **Priority:** Medium
 **Type:** Design
-**Status:** Open
+**Status:** Closed
 
-> 30 December 2026 — Python runtime and dependency versions remain absent from Provenance. Revisit scenario flags in light of scenario removal.
+> 1 January 2027 — Direct pipeline runs record the Python runtime, dependency versions, four actual execution settings and a UTC time. In-memory runs return the same fields without writing. The old battery flags are inactive and would misdescribe generic pipelines.
 
 ## Overview
 

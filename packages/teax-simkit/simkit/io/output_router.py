@@ -51,6 +51,10 @@ class OutputRouter:
         self._manifest_writer = manifest_writer or writers.write_json_payload
         self._in_memory = in_memory
 
+    @property
+    def in_memory(self) -> bool:
+        return self._in_memory
+
     def register_handler(self, type_name: str, handler: WriteHandler) -> None:
         self._type_handlers[type_name] = handler
 

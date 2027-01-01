@@ -5,6 +5,8 @@
 
 ---
 
+[Framework walkthrough](packages/teax-simkit/README.md) · [Add a module](docs/adding-modules.md)
+
 ## Table of Contents
 
 1. [Overview](#overview)
@@ -64,7 +66,7 @@ pip install -e packages/battery-tea-demo[dev]
 
 ### Minimal Example (using battery-tea-demo)
 
-**1. Create a pipeline specification (`demo.yaml`):**
+Save the following as `demo.yaml` at the checkout root.
 
 ```yaml
 metadata:
@@ -74,26 +76,25 @@ modules:
   entry_point:
     module_type: EntryPoint
     inputs:
-      geo: Geography ../geography_us_ca_pge.json
+      geo: Geography packages/battery-tea-demo/battery_tea/tests/fixtures/geography_us_ca_pge.json
 
   rate_data:
     module_type: RateData
     inputs:
       geography: Geography geo
     outputs:
-      rate_info: RateInfo rate_info
+      root: RootModel[RateInfo] rate_info
 
   exit_point:
     module_type: ExitPoint
     outputs:
-      rate_info: RateInfo rate_info.json
+      rate_info: RootModel[RateInfo] rate_info.json
 ```
 
-**2. Execute the pipeline:**
+Run the pipeline from that same directory.
 
 ```python
-from battery_tea import create_battery_registry
-from battery_tea.schemas import Geography, RateInfo
+from battery_tea import create_battery_registry, linear_demo_schema_types
 from simkit.core.pipeline import execute_pipeline
 
 # Create registry with battery modules
@@ -104,9 +105,9 @@ result = execute_pipeline(
     "demo.yaml",
     output_dir="outputs/",
     registry=registry,
-    custom_schema_types=[Geography, RateInfo],
+    custom_schema_types=linear_demo_schema_types(),
 )
-print(result.outputs)  # {'rate_info': RateInfo(...)}
+print(result.outputs["rate_info"].root.currency)
 print(result.manifest)  # RunManifest with file locations
 print(result.provenance)  # Provenance with config hash and module versions
 ```
@@ -557,10 +558,11 @@ The `ExitPoint` module serializes outputs using the `OutputRouter`.
 **Directory structure:**
 ```
 outputs/
-  <run_name>_<timestamp>/
+  <run_name>-<short_id>/
     rate_info.json
     telemetry.parquet
-    manifest.json          # RunManifest with provenance
+    manifest.json          # Channels and output files
+    provenance.json        # Configuration, modules and runtime versions
 ```
 
 **Adding custom handlers:**
@@ -667,14 +669,14 @@ The core framework has no built-in modules. Use domain packages like `battery-te
 
 ```python
 # Use battery demo modules
-from battery_tea import create_battery_registry
-from battery_tea.schemas import Geography, RateInfo
+from battery_tea import create_battery_registry, linear_demo_schema_types
+from simkit.core.pipeline import execute_pipeline
 
 registry = create_battery_registry()
 result = execute_pipeline(
     "pipeline.yaml",
     registry=registry,
-    custom_schema_types=[Geography, RateInfo],
+    custom_schema_types=linear_demo_schema_types(),
 )
 ```
 
@@ -853,7 +855,7 @@ Understanding the execution flow helps trace issues:
    → Serializes outputs to files using registered handlers
    ↓
 8. Build provenance and metadata
-   → _build_provenance() - Creates config hash, module versions
+   → _build_provenance() - Records configuration, module versions and runtime metadata
    → _build_pipeline_metadata() - Creates run metadata
    ↓
 9. Returns RunResult with outputs, manifest, provenance, pipeline_metadata
@@ -913,7 +915,7 @@ def execute_pipeline(
 
 **Returns:** `RunResult` with:
 - `outputs`: Dict of channel names → values
-- `manifest`: File locations and provenance
+- `manifest`: File locations and channel metadata
 - `module_versions`: Module versions used in execution
 - `pipeline_metadata`: Pipeline run metadata
 - `provenance`: Execution provenance with config hash
@@ -1093,15 +1095,14 @@ This section documents the changes made when separating the codebase into `teax-
 Pipeline YAML files that use battery modules need to pass the battery registry:
 
 ```python
-from battery_tea import create_battery_registry
-from battery_tea.schemas import Geography, RateInfo, LoadProfile8760
+from battery_tea import create_battery_registry, linear_demo_schema_types
 from simkit.core.pipeline import execute_pipeline
 
 result = execute_pipeline(
     "my_pipeline.yaml",
     output_dir="outputs/",
     registry=create_battery_registry(),
-    custom_schema_types=[Geography, RateInfo, LoadProfile8760],
+    custom_schema_types=linear_demo_schema_types(),
 )
 ```
 

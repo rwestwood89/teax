@@ -39,6 +39,8 @@ Once the interfaces are clear and overall flows are function, each individual pi
 
 ## **Functional Modules**
 
+See the [module contribution guide](docs/adding-modules.md) for the implemented interface, registration, channel bindings and tests. The [framework walkthrough](packages/teax-simkit/README.md) covers input lookup through PYRONDO_INPUT_DIR and the run records.
+
 * Compose simulations and analyses with *functional modules*. Pure inputs \-\> outputs.  
 * Modules should be small, logical pieces. Split between domains and ownerships.  
 * Inputs and Outputs should be strictly typed data models  
