@@ -80,6 +80,7 @@ class StudyConfig(StrictBaseModel):
     # of the study's identity (mirrors `GridStrategy`, `identity.py`).
     grid: tuple[tuple[str, tuple[float, ...]], ...] | None = None
     sampling: SamplingConfig | None = None
+    summary_outputs: tuple[str, ...] = ()
     fixed: dict[str, float] = Field(default_factory=dict)
     policy: PolicyConfig
     budget: int | None = None
@@ -87,6 +88,10 @@ class StudyConfig(StrictBaseModel):
 
     @model_validator(mode="after")
     def check_strategy(self) -> StudyConfig:
+        if any(not k.strip() for k in self.summary_outputs) or len(
+            set(self.summary_outputs)
+        ) != len(self.summary_outputs):
+            raise ValueError("expected distinct nonempty summary outputs")
         if (self.grid is None) == (self.sampling is None):
             raise ValueError("supply exactly one of grid or sampling")
         if self.sampling is not None:
@@ -117,6 +122,8 @@ class StudyConfig(StrictBaseModel):
         else:
             # Keep the original payload byte-for-byte for existing stores.
             payload["grid"] = [[name, list(domain)] for name, domain in self.grid or ()]
+        if self.summary_outputs:
+            payload["summary_outputs"] = list(self.summary_outputs)
         return digest_of(payload)
 
 
@@ -132,7 +139,17 @@ def _model_contract_fingerprint(config: StudyConfig) -> str:
     store compatibility to the real semantic identity means a study store never silently rebinds
     across a model-meaning change; the read also fails closed on catalog-schema skew (INV-4).
     """
-    return load_model_contract(config.package.dir).semantic_fingerprint
+    model = load_model_contract(config.package.dir)
+    if config.summary_outputs:
+        channels = {
+            o["channel_name"]
+            for o in model.raw["outputs"]
+            if o["python_type"] in ("float", "int", "bool")
+        }
+        unknown = set(config.summary_outputs) - channels
+        if unknown:
+            raise ValueError(f"unknown numeric summary outputs: {sorted(unknown)}")
+    return model.semantic_fingerprint
 
 
 def _synthesize_validator(config: StudyConfig) -> ProposalValidator:

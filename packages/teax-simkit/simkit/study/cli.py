@@ -6,6 +6,7 @@ a fresh store to it; `run`/`resume` rebuild the same definition and drive the
 certified `StudyRunner`, relying on the store's compatibility check to refuse
 a changed config instead of mixing datasets.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -25,6 +26,7 @@ from .model_contract import load_model_contract, ships_constraint_report
 from .query import StudyQuery
 from .runner import StudyRunner
 from .store import StudyStore
+from .summary import write_summary
 
 
 def _prepared_evaluator(config: StudyConfig, store_path: Path) -> PreparedEvaluator:
@@ -41,7 +43,9 @@ def _prepared_evaluator(config: StudyConfig, store_path: Path) -> PreparedEvalua
     # absent report on a package whose catalog declares constraints is corruption, not empty
     # evidence.
     expects_report = ships_constraint_report(load_model_contract(package_dir))
-    return PreparedEvaluator(loader, spec_path, expects_constraint_report=expects_report)
+    return PreparedEvaluator(
+        loader, spec_path, expects_constraint_report=expects_report
+    )
 
 
 def _new_lineage_message(store_path: Path, error: IncompatibleStore) -> str:
@@ -88,8 +92,12 @@ def _cmd_run_or_resume(args: argparse.Namespace) -> int:
     crash = CrashController(args.crash_at)
     try:
         store.acquire_lease()
-        StudyRunner(store, definition, evaluator, crash).run()
-        store.release_lease()
+        try:
+            StudyRunner(store, definition, evaluator, crash).run()
+            if config.summary_outputs:
+                write_summary(store, config.summary_outputs)
+        finally:
+            store.release_lease()
         if config.retention == "gc_after":
             store.gc()
     finally:
@@ -106,8 +114,11 @@ def cmd_inspect(args: argparse.Namespace) -> int:
     try:
         query = StudyQuery(store, config.package.dir)
         cases = query.cases(
-            parameter=args.parameter, output=args.output, constraint=args.constraint,
-            state=args.state, disposition=args.disposition,
+            parameter=args.parameter,
+            output=args.output,
+            constraint=args.constraint,
+            state=args.state,
+            disposition=args.disposition,
         )
         for view in cases:
             print(json.dumps(asdict(view)))
@@ -125,7 +136,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="teax-study")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    create_parser = subparsers.add_parser("create", help="Bind a fresh store to a study config")
+    create_parser = subparsers.add_parser(
+        "create", help="Bind a fresh store to a study config"
+    )
     _add_common_args(create_parser)
     create_parser.set_defaults(func=cmd_create)
 
@@ -143,10 +156,13 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser.add_argument("--output", default=None)
     inspect_parser.add_argument("--constraint", default=None)
     inspect_parser.add_argument(
-        "--state", default=None, choices=["completed", "execution_failed", "assessment_failed"]
+        "--state",
+        default=None,
+        choices=["completed", "execution_failed", "assessment_failed"],
     )
     inspect_parser.add_argument(
-        "--disposition", default=None,
+        "--disposition",
+        default=None,
         choices=["reject", "penalize", "keep-for-boundary", "feed-strategy"],
     )
     inspect_parser.set_defaults(func=cmd_inspect)

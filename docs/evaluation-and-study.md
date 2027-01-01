@@ -308,3 +308,45 @@ every Latin hypercube stratum. Resume reconstructs the original streams.
 Changing a seed, method, range, count, variable order or NumPy version
 requires a separate store. Existing grid studies keep their original
 fingerprints.
+
+## Save output distributions on completion
+
+Add a top-level list of numeric output channel names to the study YAML.
+For example, the sealed toy plant used in the CLI tests publishes the
+following channel.
+
+```yaml
+summary_outputs:
+  - toy_plant__demo_plant__cost_calc__cost
+```
+
+After `run` or `resume` finishes, a store named `cases.db` gets a sibling
+file named `cases.db.summary.json`. A fresh write replaces the file only
+after the entire report has been serialized. Resume rebuilds a missing
+file from committed evidence. Leave the list empty or omit it for the
+previous behavior and study fingerprint. Choose the output list before
+creating the store. Changing it changes the study definition.
+
+The file records the study and executable identities, a digest over
+case IDs, states and evidence digests in commit order, the case count,
+and counts by state and headline. Rejected proposals never became cases
+and have their own count. An execution failure has no evidence. An
+unconstrained run has evidence with no constraint report. Indeterminate,
+partially covered and unassessed cases retain their reported headlines.
+The violation share is the count of explicit violated headlines divided
+by **all committed cases**. It is null when there are no reports. Its
+complement includes unknowns and is unsuitable as a feasibility rate.
+
+Each channel has two distributions with their own counts.
+
+* `outputs` includes every published finite value, including a value
+  from a failed assessment or a case that violates a constraint.
+* `completed_satisfied_outputs` restricts the population to completed
+  cases whose constraint headline is satisfied. This is useful when a
+  price has no meaning after a delivery failure. Domain-specific numeric
+  markers for an unavailable price still count in the first distribution.
+
+Both report finite count, missing count, nonfinite count, arithmetic mean
+and linearly interpolated 10th, 50th and 90th percentiles. An empty
+finite set has null statistics. The CLI verifies each referenced
+artifact's content digest and executable identity before publishing.
