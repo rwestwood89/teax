@@ -1,7 +1,7 @@
 """`StudyQuery`: the read-only join a `teax-study inspect` renders (D6, D7).
 
 Reads `cases` rows from the store, decodes each referenced evidence artifact
-once (memoized by `evidence_digest`), and joins per-constraint verdicts to
+once per call (memoized by `evidence_digest`), and joins per-constraint verdicts to
 codegen's embedded catalog by `constraint_id` (Item 8). The catalog entry now
 carries source form, usage identity, owner QN, and the definition→usage join
 directly — so the view is built from the entry itself, with no standalone
@@ -18,16 +18,18 @@ Rather than survive as repurposed names, they are renamed to describe their new 
 `model_contract.json`. No standalone file, no reconstruction; the INV-6 source-scan guard
 (`tests/study/test_no_reconstruction.py`) enforces that the deleted idioms stay gone.
 """
+
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
-from .evidence_io import decode_evidence
+from .evidence_io import read_evidence
 from .model_contract import load_model_contract
-from .store import StudyStore
+from .store import StudyReader
 
 
 @dataclass(frozen=True)
@@ -48,7 +50,9 @@ class CaseView:
     state: str
     inputs: Mapping[str, Any]
     outputs: Mapping[str, float]
-    verdicts: Mapping[str, str]  # constraint_id -> satisfied|violated|indeterminate|not_assessed
+    verdicts: Mapping[
+        str, str
+    ]  # constraint_id -> satisfied|violated|indeterminate|not_assessed
     headline: str | None
     disposition: str | None
     #: The generated report's coverage account, copied verbatim into `assessment_json` by the
@@ -94,28 +98,25 @@ class _EmbeddedCatalog:
 
 
 class StudyQuery:
-    def __init__(self, store: StudyStore, package_dir: str | Path) -> None:
+    def __init__(self, store: StudyReader, package_dir: str | Path) -> None:
         self.store = store
         self._catalog = _EmbeddedCatalog(package_dir)
-        self._evidence_cache: dict[str, dict[str, Any]] = {}
-        self._store_fingerprint = self.store.conn.execute(
+        identities = self.store.conn.execute(
             "SELECT executable_fingerprint FROM compatibility"
-        ).fetchone()[0]
+        ).fetchall()
+        if len(identities) != 1 or not identities[0][0]:
+            raise ValueError("expected one study compatibility row")
+        self._store_fingerprint = identities[0][0]
 
-    def _decoded_evidence(self, digest: str) -> dict[str, Any]:
-        if digest not in self._evidence_cache:
-            path = self.store.artifacts_dir / f"{digest}.json"
-            raw = json.loads(path.read_text())
-            self._evidence_cache[digest] = decode_evidence(raw)
-        return self._evidence_cache[digest]
-
-    def _case_view(self, row: dict[str, Any]) -> CaseView:
+    def _case_view(
+        self, row: dict[str, Any], cache: dict[str, dict[str, Any]]
+    ) -> CaseView:
         outputs: Mapping[str, float] = {}
         verdicts: dict[str, str] = {}
         headline = None
         fingerprint = self._store_fingerprint
-        if row["evidence_digest"] is not None:
-            evidence = self._decoded_evidence(row["evidence_digest"])
+        evidence = read_evidence(self.store.artifacts_dir, row, fingerprint, cache)
+        if evidence is not None:
             outputs = evidence["outputs"]
             responses = dict(evidence["responses"])
             headline = responses.pop("headline", None)
@@ -127,7 +128,9 @@ class StudyQuery:
             for constraint_id in verdicts
             if (view := self._catalog.view_for(constraint_id)) is not None
         }
-        assessment = json.loads(row["assessment_json"]) if row["assessment_json"] else None
+        assessment = (
+            json.loads(row["assessment_json"]) if row["assessment_json"] else None
+        )
 
         return CaseView(
             candidate_id=row["candidate_id"],
@@ -138,7 +141,9 @@ class StudyQuery:
             headline=headline,
             disposition=assessment.get("disposition") if assessment else None,
             coverage=assessment.get("coverage") if assessment else None,
-            catalog_fingerprint=assessment.get("catalog_fingerprint") if assessment else None,
+            catalog_fingerprint=assessment.get("catalog_fingerprint")
+            if assessment
+            else None,
             assessment=assessment,
             executable_fingerprint=fingerprint,
             evidence_digest=row["evidence_digest"],
@@ -159,7 +164,8 @@ class StudyQuery:
         inputs/outputs/verdicts; `state`/`disposition` filter on exact
         value.
         """
-        views = [self._case_view(row) for row in self.store.ordered_cases()]
+        cache: dict[str, dict[str, Any]] = {}
+        views = [self._case_view(row, cache) for row in self.store.ordered_cases()]
         if parameter is not None:
             views = [v for v in views if parameter in v.inputs]
         if output is not None:

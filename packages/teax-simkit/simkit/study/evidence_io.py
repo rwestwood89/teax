@@ -7,10 +7,15 @@ produces is handed unchanged to `StudyStore.commit_case`, which is the
 single function that turns it into both the on-disk bytes and the digest
 (INV-H: one source, so the two cannot drift).
 """
+
 from __future__ import annotations
 
+import hashlib
+import json
 import math
-from typing import Any, Mapping
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
 
 from simkit.evaluation.evidence import ModelEvidence
 
@@ -60,7 +65,9 @@ def encode_evidence(evidence: ModelEvidence) -> dict[str, Any]:
 def _untag_nonfinite(value: Any) -> Any:
     if isinstance(value, Mapping):
         if set(value) == {NONFINITE_KEY}:
-            return {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}[value[NONFINITE_KEY]]
+            return {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}[
+                value[NONFINITE_KEY]
+            ]
         return {key: _untag_nonfinite(val) for key, val in value.items()}
     if isinstance(value, (list, tuple)):
         return [_untag_nonfinite(val) for val in value]
@@ -74,3 +81,58 @@ def decode_evidence(payload: dict[str, Any]) -> dict[str, Any]:
     dict leaks to the caller and no other one-key dict is ever touched.
     """
     return _untag_nonfinite(payload)
+
+
+class StoredEvidenceError(ValueError):
+    """A committed row cannot be joined to the evidence it names."""
+
+
+def read_evidence(
+    directory: Path,
+    row: Mapping[str, Any],
+    fingerprint: str,
+    cache: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Validate the reference, bytes and executable before exposing the decoded data.
+
+    A cache is local to a single traversal of one store. An execution failure
+    produces no evidence. A failed assessment still has its model outputs.
+    """
+    digest = row["evidence_digest"]
+    candidate = row["candidate_id"]
+    if row["state"] == "execution_failed":
+        if digest is not None:
+            raise StoredEvidenceError(f"unexpected evidence for {candidate}")
+        return None
+    if digest is None:
+        raise StoredEvidenceError(f"missing case evidence for {candidate}")
+    if (
+        not isinstance(digest, str)
+        or len(digest) != 64
+        or any(c not in "0123456789abcdef" for c in digest)
+    ):
+        raise StoredEvidenceError(f"invalid evidence digest for {candidate}")
+    if cache is not None and digest in cache:
+        return cache[digest]
+    try:
+        content = (directory / f"{digest}.json").read_bytes()
+    except OSError as error:
+        raise StoredEvidenceError(
+            f"missing or unreadable evidence for {candidate}: {error}"
+        ) from error
+    if hashlib.sha256(content).hexdigest() != digest:
+        raise StoredEvidenceError(f"evidence digest mismatch for {candidate}")
+    try:
+        evidence = decode_evidence(json.loads(content))
+        recorded = evidence["provenance"]["executable_fingerprint"]
+        if not isinstance(evidence["outputs"], dict) or not isinstance(
+            evidence["responses"], dict
+        ):
+            raise TypeError("invalid outputs or responses")
+    except (TypeError, ValueError, KeyError, RecursionError) as error:
+        raise StoredEvidenceError(f"malformed evidence for {candidate}") from error
+    if recorded != fingerprint:
+        raise StoredEvidenceError(f"execution identity mismatch for {candidate}")
+    if cache is not None:
+        cache[digest] = evidence
+    return evidence

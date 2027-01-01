@@ -219,12 +219,35 @@ staged artifacts. It survives a killed process; it does not claim power-loss
 safety. `study/crash.py`'s `CrashController` is test-only fault injection at
 named store seams, always a no-op in production.
 
-`study/query.py`'s `StudyQuery` is the read-only join a `teax-study inspect`
-renders: it decodes each case's evidence once (memoized by digest) and joins
-per-constraint verdicts to the fixture's constraint catalog by
-`constraint_id -> source_usage -> source_record`. Every result carries its own
-`executable_fingerprint`, and results are never merged across fingerprints —
-a study's results are scoped to the one package lineage that produced them.
+### Inspect saved evidence
+
+`teax-study inspect` opens an existing database through `StudyReader` in SQLite
+read-only mode. It can see committed rows while another process has the
+database open. SQLite may use shared memory files for a database in WAL
+mode. Inspection leaves the journal mode unchanged. In Python, close the
+reader when finished.
+
+```python
+from contextlib import closing
+from simkit.study.store import StudyReader
+from simkit.study.query import StudyQuery
+
+with closing(StudyReader(store_path)) as reader:
+    cases = StudyQuery(reader, package_dir).cases(state="completed")
+```
+
+`StudyQuery.cases()` checks each distinct evidence file once per call,
+before filtering. The bytes must match the digest in the database.
+The executable fingerprint in the saved evidence must agree with the
+store's compatibility row. The summary applies the same checks.
+An execution failure has no model evidence. An assessment failure retains
+the original model outputs. A missing or inconsistent artifact stops
+inspection before any result lines are printed.
+
+Each case includes its own executable fingerprint and joins constraint
+verdicts to the concrete entries in the package's embedded catalog by
+constraint ID. A digest check assumes the database is trusted. It cannot
+establish that a modified database and replacement evidence are genuine.
 
 ### Tracking keys correlate by name, never by identity
 

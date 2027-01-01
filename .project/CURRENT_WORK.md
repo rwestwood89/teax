@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Study inspection](../docs/evaluation-and-study.md#inspect-saved-evidence) opens SQLite read-only. Queries and summaries check the evidence digest and executable fingerprint before exposing results. Repeated storage of the same evidence checks the existing bytes before reuse.
+
 [External registration and JSON persistence](reports/2027-01-01-fusion.md) passed on the generated IFE plant. The July and current runners produced identical output files with and without explicit writers. Both runners print 11 numerical checks. The original three Phase 4 tests remain unavailable.
 
 The [framework walkthrough](../packages/teax-simkit/README.md) covers direct pipeline records and links to both demos. Direct pipeline runs save Python and dependency versions alongside the output manifest. The in-memory router returns the same fields without creating files. The study evidence schema stays unchanged. The battery example now reads the configured JSON load, unwraps module outputs and checks the full manual notebook in tests. The input-directory override and supplied battery defaults have regression tests.
