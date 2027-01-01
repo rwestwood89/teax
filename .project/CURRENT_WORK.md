@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Fixed-interval runs](../docs/fixed-step.md) accept aligned numeric series and named scalar calculations. Preserve state between blocks with the returned next_state. The Python runner is independent of the MATLAB bridge and multi-rate scheduling ticket.
+
 [Feasibility decisions](../docs/evaluation-and-study.md#retain-feasibility-decisions-without-an-objective) are available to CLI studies through the existing disposition policy. All 506 tests passed, including the two disposition filters and refusals for incompatible objective options.
 
 A generated package now remains importable after temporary evaluation directories disappear. The loader verifies each load and rechecks identical copies and refuses a different revision under an existing name. This fixes dc3 delayed imports after a refused case. See [evaluation](../docs/evaluation-and-study.md).
