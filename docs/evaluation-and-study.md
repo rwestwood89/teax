@@ -485,3 +485,34 @@ failed constraints use `teax-study inspect` with the same config and
 store plus `--disposition infeasible`. Execution and assessment failures
 are separate case states. The policy rejects objectives, response roles
 and the option to feed partial coverage to the search strategy.
+
+## Compare histories inside each draw
+
+Use [compare_histories](../packages/teax-simkit/simkit/study/histories.py) when every sampled draw must pass several operating histories. A single failure loses the draw. Keep the physical decision separate from the value you compare, for example annual fuel use. Supply the full lists of expected draws and histories so a missing case on both sides is detected.
+
+```python
+from simkit.study.histories import DrawPair, compare_histories
+from simkit.study.paired import Outcome
+
+pair = DrawPair(
+    "sample-1",
+    left=[Outcome("sun", True, 1), Outcome("cloud", True, 10)],
+    right=[Outcome("cloud", False, 9), Outcome("sun", True, 8)],
+)
+result = compare_histories(
+    [pair], expected_draws=["sample-1"], histories=["cloud", "sun"]
+)
+assert result["passes"]["left_only"] == 1
+row = result["records"][0]
+assert row["minimum"]["history"] == "cloud"
+assert row["minimum"]["delta"] == -1
+assert row["maximum"]["delta"] == 7
+assert result["complete"]["direction"]["crosses_zero"] == 1
+assert result["complete_passing"]["maximum"]["count"] == 0
+```
+
+The right purchase uses one less unit on cloudy days and seven more on sunny days. Subtracting separate design maxima would give only the cloudy result. Each record keeps both extremes of the matched changes, the two values at each extreme and the first history in lexicographic order in a tie. Use zero-padded numbers to order numeric keys. History order and draw order in the input have no effect.
+
+A missing value, nonfinite value or overflowing difference anywhere within a draw leaves both extremes unavailable. The draw still contributes to pass counts. The record lists the affected histories and the first applicable reason in that order. To represent a failed run without a value, use `Outcome(key, False, None)`. Omitted and duplicate rows fail validation. Supply a common definition of each draw and history across designs. The library checks the keys and cannot establish the physical meaning of a label.
+
+The `complete` statistics use one low and one high per fully observed draw. The `complete_passing` statistics require both designs to pass every history as well. Each direction count describes the right value relative to the left across all histories. Lower and higher are strict. Never higher and never lower include a tie and at least one strict difference. Equal means all ties. Crossing zero means both signs occur. The per-history counts describe where the failures occurred. Adding those counts would count some draws repeatedly.
