@@ -516,3 +516,34 @@ The right purchase uses one less unit on cloudy days and seven more on sunny day
 A missing value, nonfinite value or overflowing difference anywhere within a draw leaves both extremes unavailable. The draw still contributes to pass counts. The record lists the affected histories and the first applicable reason in that order. To represent a failed run without a value, use `Outcome(key, False, None)`. Omitted and duplicate rows fail validation. Supply a common definition of each draw and history across designs. The library checks the keys and cannot establish the physical meaning of a label.
 
 The `complete` statistics use one low and one high per fully observed draw. The `complete_passing` statistics require both designs to pass every history as well. Each direction count describes the right value relative to the left across all histories. Lower and higher are strict. Never higher and never lower include a tie and at least one strict difference. Equal means all ties. Crossing zero means both signs occur. The per-history counts describe where the failures occurred. Adding those counts would count some draws repeatedly.
+
+## Cover the same draws with one threshold
+
+Use [common_threshold](../packages/teax-simkit/simkit/study/thresholds.py) when accepting a higher value always preserves an earlier success. Supply the first passing integer for every draw of every design, using one unit such as cents per MWh. Use `None` for a known failure at every value. Handle missing or unresolved runs before calling the function. An absent key is an error. Assign the same inputs to each draw key across designs.
+
+```python
+from simkit.study.thresholds import common_threshold
+
+prices = {
+    "A": {"clear": 10, "storm": 20, "cold": 30},
+    "B": {"clear": 30, "storm": 20, "cold": 10},
+}
+draws = ["clear", "storm", "cold"]
+result = common_threshold(prices, expected_draws=draws, required=2)
+assert result["separate"]["A"]["threshold"] == 20
+assert result["separate"]["B"]["threshold"] == 20
+assert result["joint"]["threshold"] == 30
+assert result["joint"]["below"] == ["storm"]
+assert result["limiting"] == {"clear": ["B"], "cold": ["A"]}
+
+# Change to B while keeping every draw that A covered at its original price.
+kept = common_threshold(
+    {"B": prices["B"]}, expected_draws=draws, required=2,
+    retain=result["separate"]["A"]["covered"],
+)
+assert kept["joint"]["threshold"] == 30
+```
+
+For a common price, first take the maximum requirement within each draw. A failed design blocks that draw. Then take the requested rank among eligible draws and increase it if necessary to cover every retained draw. Each separate result also honors the retained set. All ties at the threshold appear in `boundary`. The full `covered` set includes those ties and all draws in `below`. The latter would still pass one integer lower. The `limiting` map identifies every design setting a joint boundary. If a target is unreachable, the threshold is `None`, all three lists are empty, and `eligible` still reports the number of possible successes. The `blocked` map lists every design preventing joint coverage for each affected draw.
+
+Use this calculation for a fixed set of operating results priced under a monotone rule. If changing a fuel order also changes dispatch and later storage levels, test the operating outcomes before assuming a single threshold exists. A price selected on the sample still needs evaluation on independent draws to assess performance elsewhere.
