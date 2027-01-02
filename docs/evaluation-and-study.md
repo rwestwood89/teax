@@ -547,3 +547,29 @@ assert kept["joint"]["threshold"] == 30
 For a common price, first take the maximum requirement within each draw. A failed design blocks that draw. Then take the requested rank among eligible draws and increase it if necessary to cover every retained draw. Each separate result also honors the retained set. All ties at the threshold appear in `boundary`. The full `covered` set includes those ties and all draws in `below`. The latter would still pass one integer lower. The `limiting` map identifies every design setting a joint boundary. If a target is unreachable, the threshold is `None`, all three lists are empty, and `eligible` still reports the number of possible successes. The `blocked` map lists every design preventing joint coverage for each affected draw.
 
 Use this calculation for a fixed set of operating results priced under a monotone rule. If changing a fuel order also changes dispatch and later storage levels, test the operating outcomes before assuming a single threshold exists. A price selected on the sample still needs evaluation on independent draws to assess performance elsewhere.
+
+## Compare two different prices on the same draws
+
+Suppose a buyer needs two offers that each work on at least two of the same three draws. Each seller can choose its own price. Use `price_pairs` to list every pair for which lowering either price by one would lose the required coverage.
+
+```python
+from simkit.study.thresholds import price_pairs
+
+a = {"clear": 10, "storm": 20, "cold": 30}
+b = {"clear": 30, "storm": 20, "cold": 10}
+result = price_pairs(a, b, expected_draws=a, required=2)
+assert result["pairs"] == [
+    {"left": 20, "right": 30, "covered": 2},
+    {"left": 30, "right": 20, "covered": 2},
+]
+
+# Require both offers to work in cold weather.
+kept = price_pairs(a, b, expected_draws=a, required=2, retain=["cold"])
+assert kept["pairs"] == [{"left": 30, "right": 20, "covered": 2}]
+```
+
+At 20 each seller can serve two draws but only the storm draw overlaps. Raising either offer to 30 brings the overlap to two. Keeping the cold draw forces the first seller to raise its offer.
+
+Use nonnegative integers in fixed units. Each draw must pass at every price at or above its stated threshold. Use `None` for a physical failure. The `blocked` map identifies the side or sides that cannot qualify a draw. An unreachable count or a blocked retained draw gives an empty list. The count includes all ties and can exceed the target. To recover the shared draws at a pair, select the keys with two finite thresholds at or below their respective prices. A price pair leaves each seller free to serve additional draws independently.
+
+The result is ordered by increasing left price and strictly decreasing right price. A feasible pair must meet or exceed both prices of at least one listed pair. When both sides use the same units, the smallest maximum of the two prices gives the joint threshold from `common_threshold`.

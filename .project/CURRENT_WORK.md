@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Two separate offers](reports/2027-01-02-price-pairs.md) can cover the same draws at different prices. All 3,132 minimal pairs across the dc3 guide agreed with direct selection. The full suite passed 764 tests.
+
 [Common prices](reports/2027-01-02-thresholds.md) now report which draws several designs can cover together and what price preserves a previous set of draws. All 752 tests and 165 comparisons with the dc3 guide passed.
 
 [Paired histories](reports/2027-01-02-histories.md) count each draw once, even if the same design fails several of its required scenarios. Matched changes retain the histories at both extremes. All 713 tests passed.
