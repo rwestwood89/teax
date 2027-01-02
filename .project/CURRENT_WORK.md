@@ -1,12 +1,14 @@
 # Current Work
 
-Updated 1 January 2027.
+Updated 2 January 2027.
 
 ## Open work
 
 The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven archives and the remaining tests. The [MATLAB bridge](../thoughts/tickets/synchronous-sim.md) remains open. The [module guide](../docs/adding-modules.md) is implemented and awaits a separate maintainer review.
 
 ## Shipped
+
+[Paired comparisons](reports/2027-01-02-paired-comparison.md) preserve failures and count price changes on matching draws. The Python API accepts verified study cases or caller-keyed records. All 622 repository tests passed.
 
 [Package reuse](../docs/evaluation-and-study.md) now names the original package directory when rechecking a second identical build fails there. Keep the first package alive for repeated evaluations or start a fresh process. The temporary study folder can still expire.
 
