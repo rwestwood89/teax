@@ -1,14 +1,16 @@
 """Battery TEA module registry."""
+
 from simkit.core.registry_builder import create_registry
 
 from .modules import (
-    RateDataModule,
     ConfigureBatteryModule,
-    SimplePerformanceSimModule,
     CostCalculatorModule,
     ProjectAnalyzerModule,
+    RateDataModule,
+    SimplePerformanceSimModule,
     SynchronousSimModule,
 )
+from .modules.ac_storage import ACStorageModule
 
 
 def create_battery_registry():
@@ -18,6 +20,7 @@ def create_battery_registry():
     """
     return create_registry(
         [
+            ACStorageModule,
             RateDataModule,
             ConfigureBatteryModule,
             SimplePerformanceSimModule,
@@ -26,6 +29,7 @@ def create_battery_registry():
             SynchronousSimModule,
         ],
         module_type_override={
+            ACStorageModule: "ACStorage",
             RateDataModule: "RateData",
             ConfigureBatteryModule: "ConfigureBattery",
             SimplePerformanceSimModule: "SimplePerformanceSim",
