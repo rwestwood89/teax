@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Paired histories](reports/2027-01-02-histories.md) count each draw once, even if the same design fails several of its required scenarios. Matched changes retain the histories at both extremes. All 713 tests passed.
+
 [Input assignment](reports/2027-01-02-assignment.md) gives the smallest and largest attainable pass counts when an uncertain value can move between draws. Each bound includes a permutation for replay. All 688 tests passed.
 
 [Storage fleets](reports/2027-01-02-fleet.md) support independent priority orders and track surplus and deficit separately. All 666 tests passed. The dc3 fleet replay matched all 15 purchases.
