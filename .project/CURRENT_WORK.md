@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Input assignment](reports/2027-01-02-assignment.md) gives the smallest and largest attainable pass counts when an uncertain value can move between draws. Each bound includes a permutation for replay. All 688 tests passed.
+
 [Storage fleets](reports/2027-01-02-fleet.md) support independent priority orders and track surplus and deficit separately. All 666 tests passed. The dc3 fleet replay matched all 15 purchases.
 
 [AC storage](reports/2027-01-02-storage.md) in the battery demo takes hourly net power, carries deliverable energy between calls and exposes meter losses. All 649 tests passed. The dc3 check covered eleven generated offers and four additional purchases.

@@ -356,6 +356,44 @@ the right value was lower, equal or higher. The finite count under each
 statistic excludes missing values and nonfinite values, including differences
 that overflow. Change direction still uses the original endpoints.
 
+### Bound passes when a sampled input changes partners
+
+Suppose four draws can tolerate a unit price of 2, 1, no price and 4.
+The observed prices are 3, 2, 4 and 1. If the pairing of prices and draws
+is uncertain, keep the same values and use every observed price exactly once.
+
+```python
+from simkit.study.assignment import assignment_bounds
+
+prices = [3, 2, 4, 1]
+limits = [2, 1, None, 4]
+bounds = assignment_bounds(limits, prices)
+assert (bounds.low.count, bounds.high.count) == (1, 3)
+for assignment in (bounds.low, bounds.high):
+    paired = [prices[j] for j in assignment.indices]
+    assert sorted(paired) == sorted(prices)
+    assert sum(cap is not None and price <= cap
+               for price, cap in zip(paired, limits, strict=True)) == assignment.count
+```
+
+Each witness gives the original input index for each draw. Equal values have
+distinct indices. An absent limit always fails. Inputs and limits must be
+finite Python integers or floats, with `None` allowed only in the limits.
+
+If a calculation can test sorted values directly, use
+`threshold_bounds([2, 1, 0, 4])`. The arguments count how many of the
+cheapest values each draw accepts. The witnesses then contain positions
+in the sorted list. Combine several requirements on a single input by
+taking the smallest accepted count on each draw before finding bounds.
+
+Use this calculation when every draw has equal weight and lower values are
+always at least as favorable. Every limit must stay fixed when the values
+move. For example, a fuel settlement after delivery can change cash expense
+while the physical delivery stays fixed. If changing the price also changes
+fuel availability, recompute dispatch before assuming an ordering. The bounds
+give attainable counts on this sample. They assign no probability to any
+pairing and do not estimate a confidence interval.
+
 ## Seeded sampling in a study YAML file
 
 Use a single `sampling` block in place of `grid`. Keep the package, study ID,
