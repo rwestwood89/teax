@@ -302,6 +302,60 @@ numeric outcome series and aligned Boolean verdicts to
 The caller persists the returned scalar summary alongside its evidence.
 Hourly arrays stay outside scalar evidence.
 
+### Compare two designs on the same draws
+
+Use `compare_cases` on unfiltered results from two `StudyQuery` objects.
+For example, suppose each run fixes one plant width and samples the same
+budgets.
+
+```python
+from simkit.study.paired import compare_cases
+
+report = compare_cases(
+    narrow.cases(), wide.cases(),
+    output="toy_plant__demo_plant__cost_calc__cost",
+    design_inputs=["toy_plant__demo_plant__plant_width"],
+)
+print(report["passes"], report["matched"]["right_minus_left"])
+```
+
+The two runs must share one executable fingerprint. Each design input must
+have one value throughout its run. All remaining inputs form the draw key,
+using exact JSON values with sorted object keys. Study IDs and case order
+can differ. The comparison refuses nonfinite inputs, repeated keys, different
+key sets and an output absent from both runs. Check that both studies have
+finished and that all proposals became cases before interpreting the result.
+Cases alone cannot reveal an omission common to both runs.
+
+A pass here means a completed case with a satisfied headline or a completed
+unconstrained assessment. Both execution and assessment failures count in
+the pass table. Every available finite scalar, including evidence retained
+after an assessment failure, counts in its own distribution.
+
+For an external series or explicit replicates, supply a stable key covering
+the common inputs and replicate identity yourself. Use the same units and
+meaning on both sides. A missing price can be independent of a pass decision.
+
+```python
+from simkit.study.paired import Outcome, compare
+
+a = [Outcome("dry", True, 9), Outcome("wet", False, None)]
+b = [Outcome("wet", True, 18), Outcome("dry", True, 8)]
+report = compare(a, b)
+assert report["passes"]["right_only"] == 1
+assert report["matched"]["right_minus_left"]["p50"] == -1
+```
+
+`left` and `right` summarize each side separately. Their medians here are
+9 and 13.5. Only the dry draw has a price on both sides, and that price
+fell by 1. `finite` counts availability separately from `passes`.
+`matched` describes all pairs with two finite values. `matched_passing`
+also requires two passes. Both include the distributions on each side of
+that subset, the distribution of right minus left and exact counts where
+the right value was lower, equal or higher. The finite count under each
+statistic excludes missing values and nonfinite values, including differences
+that overflow. Change direction still uses the original endpoints.
+
 ## Seeded sampling in a study YAML file
 
 Use a single `sampling` block in place of `grid`. Keep the package, study ID,
