@@ -1,0 +1,34 @@
+metadata:
+  run_description: Charge a nearly full AC store for one hour
+modules:
+  entry:
+    module_type: EntryPoint
+    inputs:
+      hour: StorageInputs ../storage_hour.json
+  dispatch:
+    module_type: ACStorage
+    inputs:
+      input_mw: float hour.input_mw
+      output_mw: float hour.output_mw
+      output_mwh: float hour.output_mwh
+      ac_round_trip: float hour.ac_round_trip
+      daily_retention: float hour.daily_retention
+      taper_below: float hour.taper_below
+      net_mw: float hour.net_mw
+      opening_mwh: float hour.opening_mwh
+    outputs:
+      charge_mwh: float charge
+      discharge_mwh: float discharge
+      idle_loss_mwh: float idle
+      conversion_loss_mwh: float conversion
+      closing_mwh: float closing
+      residual_mwh: float residual
+  exit:
+    module_type: ExitPoint
+    outputs:
+      charge: float charge.json
+      discharge: float discharge.json
+      idle: float idle.json
+      conversion: float conversion.json
+      closing: float closing.json
+      residual: float residual.json

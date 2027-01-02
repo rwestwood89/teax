@@ -9,10 +9,12 @@ An example implementation of a battery storage techno-economic analysis (TEA) sy
 
 This package demonstrates how to build domain-specific simulation modules using the teax-simkit framework. It includes:
 
-- **6 Pipeline Modules**: RateData, ConfigureBattery, SimplePerformanceSim, CostCalculator, ProjectAnalyzer, SynchronousSim
+- **7 Pipeline Modules**: ACStorage, RateData, ConfigureBattery, SimplePerformanceSim, CostCalculator, ProjectAnalyzer, SynchronousSim
 - **Domain Schemas**: Battery-specific Pydantic models (BatteryConfig, BatteryTelemetry8760, etc.)
 - **I/O Utilities**: Parquet readers/writers for time-series data
 - **Example Pipelines**: YAML specifications for battery TEA workflows
+
+[Dispatch hourly AC storage](../../docs/ac-storage.md) with explicit opening inventory, a signed surplus or deficit, and separately priced equipment.
 
 ## Installation
 

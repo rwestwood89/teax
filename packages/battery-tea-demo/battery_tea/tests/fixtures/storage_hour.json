@@ -1,0 +1,10 @@
+{
+  "input_mw": 8.0,
+  "output_mw": 4.0,
+  "output_mwh": 20.0,
+  "ac_round_trip": 0.75,
+  "daily_retention": 1.0,
+  "taper_below": 0.5,
+  "net_mw": 5.0,
+  "opening_mwh": 17.0
+}
