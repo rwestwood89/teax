@@ -573,3 +573,34 @@ At 20 each seller can serve two draws but only the storm draw overlaps. Raising 
 Use nonnegative integers in fixed units. Each draw must pass at every price at or above its stated threshold. Use `None` for a physical failure. The `blocked` map identifies the side or sides that cannot qualify a draw. An unreachable count or a blocked retained draw gives an empty list. The count includes all ties and can exceed the target. To recover the shared draws at a pair, select the keys with two finite thresholds at or below their respective prices. A price pair leaves each seller free to serve additional draws independently.
 
 The result is ordered by increasing left price and strictly decreasing right price. A feasible pair must meet or exceed both prices of at least one listed pair. When both sides use the same units, the smallest maximum of the two prices gives the joint threshold from `common_threshold`.
+
+## Confirm success rates on fresh draws
+
+Use [confirmation](../packages/teax-simkit/simkit/study/confirmation.py) to check fixed claims after selecting a design on earlier data. Install the `confirmation` extra of `teax-simkit` for SciPy. Save the plan, the design settings and the sampling rules before generating the fresh observations. One observation is a whole independent draw. If a site must cover 72 outage and weather histories, mark the draw as passing only if it covers all 72.
+
+```python
+from simkit.study.confirmation import boundaries, confirm, plan
+
+checks = plan(
+    draws=[str(i) for i in range(100)],
+    targets={"operating": (95, 100), "priced": (90, 100)},
+    risk=(1, 20),
+)
+limits = boundaries(checks)
+assert limits["operating"]["first_support"] == 100
+
+# Replace these two illustrative lists with the observed trial outcomes.
+outcomes = {
+    "operating": {key: True for key in checks["draws"]},
+    "priced": {key: int(key) < 90 for key in checks["draws"]},
+}
+report = confirm(checks, outcomes)
+assert report["results"]["operating"]["decision"] == "supports"
+assert report["results"]["priced"]["decision"] == "unresolved"
+```
+
+The targets are exact fractions. With two claims and 5% total risk, each tail gets 1.25%. The two-sided exact binomial interval [Clopper–Pearson] uses that tail probability for each claim. The union bound gives at least 95% simultaneous coverage even if two claims depend on the same observations. A lower endpoint at or above target supports the target. An upper endpoint strictly below target shows a shortfall. Otherwise the result is unresolved. A boundary of `None` means that no pass count permits that decision.
+
+The function checks every expected key and accepts only Boolean outcomes. Record a known physical failure as `False`. Resolve missing or invalid evaluations before inference. The plan identifier covers draw keys, targets and risk. The input identifier also binds each outcome to its draw. Preserve the saved plan externally to detect any later replacement.
+
+This method assumes independent, identically distributed observations within each claim and a fixed sample size. Tuning on the test draws, stopping on the first favorable result, or treating linked histories as independent breaks those assumptions. Use a new random sample for confirmation after a design search or Latin hypercube study.

@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Fixed-sample confirmation](reports/2027-01-02-confirmation.md) checks target success rates across a declared family of paired designs. All 801 tests passed, including 37 confirmation tests. The previous 12 dc3 decisions and both endpoints reproduced exactly.
+
 [Two separate offers](reports/2027-01-02-price-pairs.md) can cover the same draws at different prices. All 3,132 minimal pairs across the dc3 guide agreed with direct selection. The full suite passed 764 tests.
 
 [Common prices](reports/2027-01-02-thresholds.md) now report which draws several designs can cover together and what price preserves a previous set of draws. All 752 tests and 165 comparisons with the dc3 guide passed.
