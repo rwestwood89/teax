@@ -8,6 +8,8 @@ The [ticket review](reports/2026-12-30-lane6.md) lists evidence for the seven ar
 
 ## Shipped
 
+[Storage fleets](reports/2027-01-02-fleet.md) support independent priority orders and track surplus and deficit separately. All 666 tests passed. The dc3 fleet replay matched all 15 purchases.
+
 [AC storage](reports/2027-01-02-storage.md) in the battery demo takes hourly net power, carries deliverable energy between calls and exposes meter losses. All 649 tests passed. The dc3 check covered eleven generated offers and four additional purchases.
 
 [Paired comparisons](reports/2027-01-02-paired-comparison.md) preserve failures and count price changes on matching draws. The Python API accepts verified study cases or caller-keyed records. All 622 repository tests passed.

@@ -57,3 +57,41 @@ with TemporaryDirectory() as folder:
 Use the capital rate in USD per deliverable kWh and annual maintenance rate in USD per kW of discharge power. Each availability flag is integer 0 or 1. An unavailable price takes a zero placeholder and returns `None`. An enabled zero returns a known zero. Convert all amounts to the intended dollar year before comparing offers. The quote rejects a different year.
 
 The separate SimplePerformanceSim example starts half way through its allowed state range and splits efficiency between charge and discharge. Its prices and net load choose the direction of operation. Use the AC module when an external controller supplies the imbalance and the energy rating is already measured as deliverable energy.
+
+## Give stores different charging and discharge priorities
+
+`ACStorageFleet` takes the same offers as the single-store example. Name each block separately, including copies of the same design. Specify both orders from first to last. The example below uses two illustrative blocks. The more efficient one charges first. The other one discharges first.
+
+```python
+from battery_tea.modules.ac_storage import ACStorageFleet, ACStorageOffer
+from simkit.core.series import Clock, Series
+
+common = dict(
+    input_mw=8, output_mwh=20, daily_retention=1, taper_below=0,
+    cost_basis_year=2025, capital_available=1, fixed_om_available=0,
+    capital_usd_kwh=12.5, fixed_om_usd_kw_year=0,
+)
+plant = ACStorageFleet(
+    {
+        "a": ACStorageOffer(**common, output_mw=4, ac_round_trip=0.75),
+        "b": ACStorageOffer(**common, output_mw=8, ac_round_trip=1),
+    },
+    charge_order=("b", "a"),
+    discharge_order=("a", "b"),
+)
+start = plant.dispatch(Series(Clock("site", 3600), [12, -9]), {"a": 0, "b": 0})
+assert start.traces["closing_mwh__a"].values == (3, 0)
+assert start.traces["closing_mwh__b"].values == (8, 2)
+assert start.totals["conversion_loss_mwh"] == 1
+next_hour = plant.dispatch(Series(Clock("site", 3600, first=2), [-7]), start.next_state)
+assert next_hour.totals["deficit_mwh"] == 5
+assert plant.quote(2025) == {"capital": 500000, "annual": None}
+```
+
+In hour one, block b takes 8 MWh and block a takes 4 MWh. The conversion loss leaves 11 MWh available. In hour two, block a supplies its 3 MWh and block b supplies 6 MWh. The remaining 2 MWh in b cover only part of hour three.
+
+Use ASCII identifiers as names. Both orders must contain each name exactly once. The order of the offer mapping is immaterial. Each store sees what remains after higher-priority stores act. Idle losses apply to every store each hour. The simulation uses fixed priority without looking ahead. Supply an empty mapping and two empty orders for the same meter without storage.
+
+Read `surplus_mwh` for energy left after charging, and `deficit_mwh` for what another source must supply. They are positive magnitudes, summed separately. The signed `residual_mwh` trace retains direction. Charge, discharge, conversion loss and idle loss are available for the whole fleet and for each named store. Append `__` and its name to select that store. Closing energy is per store. Each call reports totals only over its own hours.
+
+Passing `next_state` checks the clock, plant ratings, names, controller and both priority orders. To test a new order from the same starting point, start a new run with explicit opening energy by name. Changing a price alone preserves the physical continuation. Each cost category requires a price for every installed block and all offers must use the requested dollar year.
